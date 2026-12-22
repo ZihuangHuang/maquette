@@ -82,7 +82,6 @@ const Words = (() => {
   const kept = new WeakMap(), page = () => { document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('[data-w]').forEach(e => { let k = kept.get(e); if (!k) kept.set(e, k = Object.fromEntries(e.dataset.w.split(' ').map(a => [a, a === 'text' ? e.textContent : e.getAttribute(a)]))); for (const a in k) a === 'text' ? e.textContent = t(k[a]) : e.setAttribute(a, t(k[a])); }); };
   page();
   // The typeface arrives on its own time, so a slow or blocked font service never holds up the app.
-  const type = document.getElementById('type'); if (type) { const on = () => { type.media = 'all'; }; type.sheet ? on() : type.addEventListener('load', on); }
 
   return { t, zh: ZH, both: k => [k, ZH[k] || k], on: f => { heard.push(f); }, get lang() { return lang; }, get code() { return document.documentElement.lang; }, set(l) { if (l === lang) return; lang = l; try { localStorage.setItem(KEY, l); } catch {} page(); heard.forEach(f => f()); } };
 })();

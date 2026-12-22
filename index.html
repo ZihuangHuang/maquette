@@ -8,8 +8,6 @@
 <meta name="theme-color" content="#f3b7a4">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maquette"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" id="type" media="print" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -32,6 +30,24 @@
   </aside>
 </div>
 <div class="drop" id="drop" data-w="text" hidden>Drop your design here</div>
+<script>
+/* If a file is lost on a weak connection, try again by itself. If that fails, say so instead of staying blank. */
+(function () {
+  var KEY = 'maquette.tries', box, lost = false, zh = /^zh/i.test(navigator.language || ''), get = function () { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 9; } }, set = function (n) { try { sessionStorage.setItem(KEY, n); } catch (e) {} };
+  function tell(en, cn, again) {
+    if (self.maquetteUp && !lost) return; var cap = document.getElementById('cap'); if (cap && lost) cap.style.display = 'none'; if (!box) { box = document.createElement('div'); box.setAttribute('role', 'status'); box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:99;margin:auto;max-width:420px;padding:18px 20px;border-radius:18px;background:#fff;color:#1c1519;font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)'; document.body.appendChild(box); }
+    box.textContent = zh ? cn : en; if (again) { var b = document.createElement('button'); b.type = 'button'; b.textContent = zh ? '再试一次' : 'Try again'; b.style.cssText = 'display:block;width:100%;margin-top:12px;min-height:46px;border-radius:12px;background:#c22a63;color:#fff;font-weight:600'; b.onclick = function () { set(0); location.reload(); }; box.appendChild(b); }
+  }
+  addEventListener('error', function (e) {
+    if (lost || !e.target || e.target.tagName !== 'SCRIPT') return; lost = true; var n = get();
+    if (n < 3) { set(n + 1); tell('The connection dropped. Trying again…', '网络不太稳定，正在重试…'); setTimeout(function () { location.reload(); }, 1200 + n * 1500); } else tell('Maquette could not load. Check the connection, or switch between Wi-Fi and mobile data.', '页面没有加载成功。请检查网络，或在 Wi-Fi 和手机流量之间切换。', true);
+  }, true);
+  addEventListener('load', function () { setTimeout(function () { if (lost) return; if (self.maquetteUp) set(0); else tell('This browser is too old for Maquette. Open the link in an up-to-date Chrome, Edge or Safari.', '这个浏览器版本太旧，打不开 Maquette。请用新版的 Chrome、Edge 或 Safari 打开链接。', true); }, 400); });
+  setTimeout(function () { if (!lost) tell('Still loading. The connection is slow.', '还在加载，网络有点慢。', true); }, 15000);
+  self.maquetteReady = function () { self.maquetteUp = true; if (box && !lost) box.remove(); };
+})();
+</script>
+<script src="compat.js"></script>
 <script src="words.js"></script>
 <script src="logo.js"></script>
 <script src="vendor/three-0.170.0.js"></script>
