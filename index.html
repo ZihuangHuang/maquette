@@ -3,35 +3,36 @@
 <head>
 <meta charset="utf-8">
 <title>Maquette</title>
-<meta name="claude:search" content="Maquette turns drawings into 3D models. Draw on a sheet and the model rises as you go, take a photo of a drawing on paper, or add a PNG, JPG, SVG or PDF. It becomes stacked sheets, soft inflated shapes, a field of pins or a raised floor plan with rooms. Turn it, take it apart, change its material, move the sun and save a picture. A sketch to 3D app for families and designers.">
+<meta name="claude:search" content="Maquette turns drawings into 3D models. Draw on a sheet and the model rises as you go, take a photo of a drawing on paper, or add a PNG, JPG, SVG or PDF. It becomes stacked sheets, soft inflated shapes, a field of pins or a raised floor plan with rooms. Turn it, take it apart, change its material, move the sun and save a picture. A sketch to 3D app for families and designers, in English and Mandarin Chinese (中文).">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3b7a4">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maquette"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" id="type" media="print" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app" class="app">
   <main class="stage" id="stage">
     <canvas id="view"></canvas>
-    <div class="head"><h1 id="name">Maquette</h1><p id="cap">Setting out the model.</p></div>
+    <div class="head"><h1 id="name">Maquette</h1><p id="cap" data-w="text">Setting out the model.</p></div>
     <div class="bar">
-      <button type="button" class="pill ic st" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h8a5 5 0 0 1 0 10H8"/></svg></button>
-      <button type="button" class="pill ic st" id="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 4 4-4 4M17 8H9a5 5 0 0 0 0 10h3"/></svg></button>
-      <button type="button" class="pill" id="see">Present</button>
-      <button type="button" class="pill" id="done" hidden>Done</button>
+      <button type="button" class="pill ic st" id="undo" data-w="aria-label title" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h8a5 5 0 0 1 0 10H8"/></svg></button>
+      <button type="button" class="pill ic st" id="redo" data-w="aria-label title" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 4 4-4 4M17 8H9a5 5 0 0 0 0 10h3"/></svg></button>
+      <button type="button" class="pill" id="see" data-w="text">Present</button>
+      <button type="button" class="pill" id="done" data-w="text" hidden>Done</button>
     </div>
-    <div class="kinds4" id="kinds" role="group" aria-label="Build it as"></div>
+    <div class="kinds4" id="kinds" role="group" data-w="aria-label" aria-label="Build it as"></div>
     <div class="busy" id="busy" role="status" hidden></div>
   </main>
-  <aside class="panel st" aria-label="Studio">
-    <div class="tabs" role="tablist" id="tabs"></div>
+  <aside class="panel st" data-w="aria-label" aria-label="Studio">
+    <div class="top" id="top"><div class="tabs" role="tablist" id="tabs"></div></div>
     <div class="pane" id="pane" role="tabpanel" tabindex="-1"></div>
   </aside>
 </div>
-<div class="drop" id="drop" hidden>Drop your design here</div>
+<div class="drop" id="drop" data-w="text" hidden>Drop your design here</div>
+<script src="words.js"></script>
 <script src="vendor/three-0.170.0.js"></script>
 <script src="trace.js"></script>
 <script src="paper.js"></script>

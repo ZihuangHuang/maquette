@@ -191,7 +191,7 @@ const Engine = (() => {
     resize() {
       const e = this.canvas.parentElement, w = Math.max(2, e.clientWidth), h = Math.max(2, e.clientHeight), dpr = Math.min(devicePixelRatio || 1, 2) * this.quality;
       if (w === this.W && h === this.H && dpr === this.dpr) return;
-      this.W = w; this.H = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.frame(); this.targets(Math.round(w * dpr), Math.round(h * dpr)); this.moved = 3; if (this.parts.length && !this.inside) this.refit(true);
+      this.W = w; this.H = h; this.dpr = dpr; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.frame(); this.targets(Math.round(w * dpr), Math.round(h * dpr)); this.moved = 3; if (!this.parts.length || this.inside) return; const f = this.fly; this.refit(true); if (f && this.goal) this.swing(this.goal.az, this.goal.el, Math.max(.3, f.d - f.t));        // still on its way: aim again for the new shape
     }
     // Sits the piece a little above centre, clear of the controls below it.
     frame(jx = 0, jy = 0) { const w = this.pw || 2, h = this.ph || 2; this.cam.setViewOffset(w, h, jx - w * this.aside(), jy + (this.inside || this.busy ? 0 : h * (this.W < 560 ? .1 : .035)), w, h); }

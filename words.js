@@ -1,0 +1,86 @@
+/* words.js: the app in English and Mandarin. English is written where it is used, and is also the key to the Mandarin here.
+   A sentence that is missing from this list simply stays in English. */
+const Words = (() => {
+  const ZH = {
+    // the page
+    'Setting out the model.': '正在准备模型…', 'Undo': '撤销', 'Redo': '重做', 'Present': '展示', 'Back to studio': '返回编辑', 'Done': '完成', 'Build it as': '搭建方式', 'Studio': '工作室', 'Drop your design here': '把设计拖到这里',
+
+    // the model on its stage
+    'Flat': '平铺', 'Built': '立起', 'Apart': '拆开', 'Flat, built or apart': '平铺、立起或拆开', 'Turn': '旋转', 'Pick up': '拿起', 'What dragging does': '拖动时的作用', 'Scatter': '打散', 'Put back': '复原', 'Step inside': '走进去', 'Step out': '走出来',
+    'Drag to look around. Press the floor to walk there.': '拖动可环顾四周，点地面就走过去。',
+    'Run your pointer over the pins. Drag to turn.': '在针面上划过试试，拖动可旋转。',
+    'Drag a piece off. Let go near its place and it snaps back.': '把部件拖下来，在原位附近松手会自动归位。',
+    'Drag to turn. Press a piece to lift it.': '拖动可旋转，点一下部件会把它抬起。',
+    '{n} m², measured from the drawing': '{n} 平方米，按图纸测算',
+    'Name': '名称', 'Living room': '客厅', 'Name this piece': '给这个部件起个名字', 'Note others see': '大家会看到的说明', 'What should people know about it?': '想让大家了解什么？', 'Room': '房间', 'Piece': '部件',
+    '{title}, a 3D piece. Arrow keys turn it, plus and minus zoom.': '{title}，3D 模型。方向键旋转，加号和减号缩放。',
+    'Ask about it': '咨询', 'About {title}': '关于“{title}”', 'I\'d like to talk about "{title}" in {finish}.': '你好，我对“{title}”（{finish}）感兴趣，想和你聊聊。',
+    'This piece needs WebGL, which is switched off in this browser. Try another browser or device.': '这个模型需要 WebGL，但当前浏览器没有开启。请换一个浏览器或设备。',
+    'Maquette needs WebGL, which is switched off in this browser. Turn on hardware acceleration, or try another browser.': 'Maquette 需要 WebGL，但当前浏览器没有开启。请打开硬件加速，或换一个浏览器。',
+    'Sun position. Arrow keys move it.': '太阳的位置，用方向键移动。', '{n} degrees high': '高度 {n} 度',
+
+    // finishes, builds and tabs
+    'Card': '卡纸', 'White model': '白模', 'Timber': '木材', 'Acrylic': '亚克力', 'Glaze': '釉面', 'Metal': '金属', 'Concrete': '混凝土',
+    'Stacked sheets': '层叠板片', 'Raised plan': '立体平面图', 'Field of pins': '针雕', 'Soft shapes': '圆润造型',
+    'Design': '设计', 'Build': '搭建', 'Finish': '材质', 'Light': '光线', 'Share': '分享',
+
+    // Design
+    'Draw something': '画点什么', 'The model rises as you draw.': '一边画，模型一边立起来。', 'Keep drawing': '继续画', 'Your sheet is as you left it.': '画纸还是你上次离开时的样子。', 'New drawing': '新画一张', 'Photo of a drawing': '拍下手绘', 'Live camera': '实时取景', 'Open a file': '打开文件',
+    'Title': '标题', 'Untitled': '未命名', 'My drawing': '我的画', 'Pasted design': '粘贴的设计', 'Made on this device': '在这台设备上做的', 'Delete': '删除', 'Delete {title}': '删除“{title}”', 'Deleted. ': '已删除。', 'Bring it back': '恢复', 'Samples to play with': '试玩样例',
+    'Casa poster': '小屋海报', 'Casa': '小屋', 'House plan': '住宅平面图', 'Courtyard house': '庭院住宅', 'Fjord': '峡湾', 'Fjord at dusk': '暮色峡湾', 'Nine shapes': '九个形状', 'Shaded pear': '光影梨子', 'Pear': '梨子',
+    'Reading the design…': '正在读取设计…', 'Cutting pieces…': '正在裁切部件…',
+    'Read as a drawing in ink, so it became a raised plan. Set its real width under Build.': '识别为线稿，已做成立体平面图。可在“搭建”里设置实际宽度。',
+    'Read as a photo or shaded picture, so it became a field of pins.': '识别为照片或有明暗的图片，已做成针雕。',
+    'Read as flat artwork in {n} colours, so it became stacked sheets.': '识别为 {n} 种颜色的平面图案，已做成层叠板片。',
+    'That file type cannot be read. Use PNG, JPG, SVG or PDF.': '无法读取这种文件。请使用 PNG、JPG、SVG 或 PDF。',
+    'That picture is empty. Check that its layers are visible, then export it again.': '这张图片是空白的。请确认图层可见，再重新导出。',
+    'That file could not be opened. Export it again as PNG and add that.': '这个文件打不开。请重新导出为 PNG，再添加一次。',
+    'That picture could not be opened. Try taking it again.': '这张照片打不开，请重新拍一张。',
+
+    // Build
+    'Build as': '搭建方式', 'Sheet thickness': '板片厚度', '{n} cm on a 30 cm piece': '{n} 厘米（模型长 30 厘米）', 'Colours': '颜色数量', 'up to {n}': '最多 {n} 种', 'Small details': '细节', 'Smooth edges': '边缘平滑', 'Puff': '饱满度',
+    'Real width of the drawing': '图纸的实际宽度', '{n} m': '{n} 米', 'Wall height': '墙高', 'Thinnest wall to raise': '能立起的最薄墙体', 'How dark walls are': '墙线的深浅', 'Dark wall tops': '墙顶涂成深色',
+    'Pins along the long side': '长边的针数', 'Height': '高度', 'What rises': '升起的部分', 'Light areas rise': '亮的地方升起', 'Dark areas rise': '暗的地方升起', 'Follow the layer order': '按图层顺序升起',
+    'Parts': '组成部分', 'Layers, top to bottom': '图层（从上到下）', 'Layer {n}': '图层 {n}', 'Thickness': '厚度', 'Floor': '地面', 'Rooms': '房间', 'Walls': '墙体', 'Glass': '玻璃',
+    'Colour of {name}': '{name}的颜色', 'Finish of {name}': '{name}的材质', 'Same finish as the piece': '与整体材质相同', 'Move up': '上移', 'Move down': '下移', 'Move {name} up': '上移{name}', 'Move {name} down': '下移{name}', 'Show': '显示', 'Hide': '隐藏', 'Show {name}': '显示{name}', 'Hide {name}': '隐藏{name}',
+
+    // Finish and Light
+    'Made from': '用什么做', 'Give single layers their own finish under Build, such as one brass sheet in a card model.': '在“搭建”里可以给单个图层换材质，比如在卡纸模型里放一层金属。', 'Keep shading and texture from the artwork': '保留原图的明暗和纹理', 'Backdrop': '背景', 'Backdrop {hex}': '背景 {hex}', 'Any colour': '任意颜色', 'Any backdrop colour': '任意背景颜色',
+    'Sun': '太阳', 'Morning': '早晨', 'Midday': '正午', 'Afternoon': '下午', 'Evening': '傍晚', 'Drag the sun around the piece. Closer to the middle is higher in the sky.': '拖动太阳，让它绕着模型走。越靠近中心，太阳越高。', 'Shadow softness': '阴影柔和度', 'Lens blur': '镜头虚化',
+
+    // Share
+    'Save picture': '保存图片', 'Save as a web page': '保存为网页', 'Save 3D files': '保存 3D 文件', 'Developing the picture…': '正在冲印图片…', 'Developing the picture, {n}%': '正在冲印图片，{n}%', 'Packing the page…': '正在打包网页…', 'Packing 3D files…': '正在打包 3D 文件…',
+    'Caption': '说明文字', 'One or two lines people see under the title.': '显示在标题下方的一两句话。', 'To label a piece, press it on the model and write its note there.': '想给部件加说明，就在模型上点它，再写下来。',
+    'What people can do on the web page': '大家在网页上可以做什么', 'Lay it flat and pull the layers apart': '平铺模型、拆开图层', 'Pick pieces up and put them back': '拿起部件再放回去', 'Move the sun': '移动太阳', 'Step inside a plan': '走进平面图', 'Finishes they can try': '大家可以试的材质', 'Your email, if you want an "Ask about it" button': '你的邮箱（填写后，网页上会有“咨询”按钮）',
+    '{title}, a 3D piece you can turn and take apart.': '{title}，可以旋转和拆开的 3D 模型。',
+    'Saved.': '已保存。', 'Saved. Send the file, or put it on your site.': '已保存。可以直接发送这个文件，或放到你的网站上。', 'Saved. The GLB opens in Blender, Rhino and SketchUp. The USDZ opens in AR on an iPhone.': '已保存。GLB 可用 Blender、Rhino 和 SketchUp 打开，USDZ 可在 iPhone 上用 AR 查看。',
+    'Not saved.': '没有保存。', 'A save is already open. Finish that one first.': '已经有一个保存窗口打开了，请先处理它。', 'This view could not save the file.': '这个页面无法保存文件。', 'This link can only save pictures. Ask the person who shared it with you for this file.': '通过这个链接只能保存图片。需要这个文件的话，请找分享链接给你的人。', 'That did not work. Reload the page and try again.': '没有成功。请刷新页面再试一次。',
+    'Your picture': '你的图片', 'Send it': '发送', 'Close': '关闭', 'Press and hold the picture to save or send it.': '长按图片即可保存或发送。', 'Right-click the picture to save it.': '在图片上点右键即可保存。',
+
+    // the drawing sheet
+    'Drawing sheet': '画纸', 'Colour': '颜色', 'Ink': '墨色', 'Pink': '粉色', 'Orange': '橙色', 'Yellow': '黄色', 'Green': '绿色', 'Blue': '蓝色', 'Sky': '天蓝', 'Lilac': '淡紫',
+    'Pen': '画笔', 'Fill': '填色', 'Erase': '橡皮', 'Size': '粗细', 'Colour in': '自动上色', 'New': '新建', 'Line width: thin': '线条粗细：细', 'Line width: medium': '线条粗细：中', 'Line width: thick': '线条粗细：粗',
+    'Draw here. The model rises as you go.': '在这里画，模型会跟着立起来。', 'Fresh sheet. ': '已换上新画纸。', 'Go back to the last one': '回到上一张', 'Press it again for other colours.': '再点一次，换一组颜色。', 'Draw a closed shape first, such as a circle.': '先画一个封闭的形状，比如圆圈。',
+
+    // paper and camera
+    'Check the corners sit on the edges of the paper, then use it.': '确认四个圆点对准纸的四角，然后点“使用这幅画”。', 'Drag the four corners to the edges of the paper.': '把四个圆点拖到纸的四角。',
+    'Reading the drawing…': '正在读取画作…', 'No lines were found. Move the slider toward faint lines, or take the photo in better light.': '没有找到线条。请把滑块往“浅线也要”移，或在亮一点的地方重拍。', 'Now draw on it, or press Colour in.': '现在可以接着画，或点“自动上色”。',
+    'Bold lines only': '只要深线', 'Faint lines too': '浅线也要', 'Cancel': '取消', 'Stop camera': '关闭摄像头', 'Use this drawing': '使用这幅画', 'Press “Use this drawing” first.': '请先点“使用这幅画”。',
+    'No camera was found on this device.': '这台设备上没有找到摄像头。', 'The camera is switched off for this page. Allow it in your browser settings, or take a photo instead.': '这个页面不能使用摄像头。请在浏览器设置里允许，或改用拍照。',
+    'Point at the drawing so the whole sheet shows.': '对准画纸，让整张纸都在画面里。', 'Looking for the paper. A darker table helps.': '正在找画纸。放在深色桌面上更容易找到。', 'Watching. Take your hand away to see it rise.': '正在看你画。把手移开，模型就会立起来。', 'The sheet is blank. Start drawing.': '纸上还是空白的，开始画吧。', 'Hold steady until the model appears.': '请拿稳，等模型出现。',
+    'Top left corner of the paper. Arrow keys move it.': '纸的左上角，用方向键移动。', 'Top right corner of the paper. Arrow keys move it.': '纸的右上角，用方向键移动。', 'Bottom right corner of the paper. Arrow keys move it.': '纸的右下角，用方向键移动。', 'Bottom left corner of the paper. Arrow keys move it.': '纸的左下角，用方向键移动。',
+  };
+
+  // The person's own choice comes first, then the language their device is set to.
+  const KEY = 'maquette.lang', heard = [], fits = l => /^(zh|yue)\b/i.test(l) ? 'zh' : /^en\b/i.test(l) ? 'en' : null;
+  let lang = (() => { try { const s = localStorage.getItem(KEY); if (s === 'en' || s === 'zh') return s; } catch {} for (const l of navigator.languages?.length ? navigator.languages : [navigator.language || 'en']) if (fits(l)) return fits(l); return 'en'; })();
+  const t = (k, v) => { const s = lang === 'zh' && Object.hasOwn(ZH, k) ? ZH[k] : k; return v ? s.replace(/\{(\w+)\}/g, (_, n) => v[n]) : s; };
+
+  // Text written straight into the page: data-w names what to translate, such as "text" or "aria-label title".
+  const kept = new WeakMap(), page = () => { document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'; document.querySelectorAll('[data-w]').forEach(e => { let k = kept.get(e); if (!k) kept.set(e, k = Object.fromEntries(e.dataset.w.split(' ').map(a => [a, a === 'text' ? e.textContent : e.getAttribute(a)]))); for (const a in k) a === 'text' ? e.textContent = t(k[a]) : e.setAttribute(a, t(k[a])); }); };
+  page();
+  // The typeface arrives on its own time, so a slow or blocked font service never holds up the app.
+  const type = document.getElementById('type'); if (type) { const on = () => { type.media = 'all'; }; type.sheet ? on() : type.addEventListener('load', on); }
+
+  return { t, zh: ZH, both: k => [k, ZH[k] || k], on: f => { heard.push(f); }, get lang() { return lang; }, get code() { return document.documentElement.lang; }, set(l) { if (l === lang) return; lang = l; try { localStorage.setItem(KEY, l); } catch {} page(); heard.forEach(f => f()); } };
+})();
