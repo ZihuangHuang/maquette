@@ -1,7 +1,7 @@
 /* studio.js: the maker's side. State is one plain object, so undo, saving and customer pages all use the same thing. */
 {
   const { el, BASE, PLAN, model, tint, raster } = Viewer, tr = Words.t, $ = id => document.getElementById(id), KEY = 'maquette.piece.v1', hot = self.claude?.hot;
-  let S, art, src, stage, hd, ch, tab = 'design', past = [], next = [], lastTag = '', lastAt = 0, geo = '', cost = 0, timer = 0, note = '', busy = '', fault = '', preview = false, chipPics, tries = null, sheet = null, drawing = false, id = null, stale = false, pieces = [], before = null, inkAt = 0, inkT = 0, inkCost = 60;
+  let S, art, src, stage, hd, ch, tab = 'design', past = [], next = [], lastTag = '', lastAt = 0, geo = '', cost = 0, timer = 0, note = '', busy = '', fault = '', asking = false, preview = false, chipPics, tries = null, sheet = null, drawing = false, id = null, stale = false, pieces = [], before = null, inkAt = 0, inkT = 0, inkCost = 60;
   const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), SHEET = { title: 'My drawing', build: 'stack', finish: 'card', colours: 10, detail: .5, smooth: .17, thick: .34, lens: .1, soft: .34, backdrop: '#f4b9a2', view: [.34, .92], sun: { az: -2.15, alt: .82 } };
   const svgUrl = t => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t), flats = {}; for (const q of Samples.list) flats[q.id] = svgUrl(q.draw());
   const pretty = n => n.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase()).slice(0, 60) || tr('Untitled');
@@ -69,9 +69,11 @@
     inkCost = performance.now() - t; inkAt = performance.now(); if (final) { art = { canvas: shot.canvas, url: null }; if (pad.mode === 'draw') { sheet = pad.data; tint(S); keep(); } }
   }
   async function sketch(how, file) {
+    // The camera is asked for first, while nothing has changed yet. Claude may reload the page over the question.
+    let lens = null; if (how === 'camera') { if (asking) return; asking = true; const had = note; say('', 'Waiting for the camera…'); try { lens = await pad.ask(); } catch (e) { say(e.message, ''); return; } finally { asking = false; } say(had, ''); if (drawing || preview) { lens.getTracks().forEach(t => t.stop()); return; } }
     const was = { S, art, src, sheet, id }; let msg = pad.empty || how !== 'more' ? 'Draw here. The model rises as you go.' : ''; say('', '');
-    try { if (how !== 'more') { shelve(); begin(); await pad.open(null); if (how === 'photo') msg = await pad.photo(file); if (how === 'camera') { msg = await pad.watch(); if (pad.mode !== 'camera') throw new Error(msg); } } else await pad.open(sheet); }
-    catch (e) { console.error(e); ({ S, art, src, sheet, id } = was); draw(); say(how === 'camera' ? e.message : 'That picture could not be opened. Try taking it again.', ''); return; }
+    try { if (how !== 'more') { shelve(); begin(); await pad.open(null); if (how === 'photo') msg = await pad.photo(file); if (lens) msg = await pad.watch(lens); } else await pad.open(sheet); }
+    catch (e) { console.error(e); lens?.getTracks().forEach(t => t.stop()); ({ S, art, src, sheet, id } = was); draw(); say(lens ? 'That did not work. Reload the page and try again.' : 'That picture could not be opened. Try taking it again.', ''); return; }
     before = how === 'more' || how === 'draw' ? null : was; drawing = stage.bare = true; stage.leave(true); document.body.classList.add('drawing'); $('see').hidden = $('undo').hidden = $('redo').hidden = true; $('done').hidden = false; tint(S); draw(); hd.reset();
     if (pad.mode === 'photo') { pad.preview(); } raise(pad.mode === 'draw'); stage.lift = stage.liftTo = 1; stage.resize(); stage.swing(S.view[0], S.view[1], 0, 1); pad.say(msg);
   }
@@ -133,7 +135,7 @@
     design() {
       const hide = 'position:absolute;opacity:0;width:1px;height:1px', f = el('input', { type: 'file', id: 'file', accept: 'image/*,.svg,.pdf', style: hide, onchange: () => take(f.files[0]) }), g = el('input', { type: 'file', id: 'snap', accept: 'image/*', style: hide, onchange: () => g.files[0] && sketch('photo', g.files[0]) }), way = (tag, cls, icon, t, d, more, ...kids) => el(tag, { class: 'way ' + cls, ...more }, ...kids, el('span', { svg: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>` }), el('b', { text: tr(t) }), d ? el('small', { text: tr(d) }) : null);
       setTimeout(made); return [el('div', { class: 'ways' }, way('button', 'big', '<path d="M6 36c5-14 9-20 13-19 5 1-3 15 2 16 5 1 6-13 11-13 4 0 1 9 5 9 2 0 4-2 5-4"/><path d="M6 43h36"/>', sheet ? 'Keep drawing' : 'Draw something', sheet ? 'Your sheet is as you left it.' : 'The model rises as you draw.', { type: 'button', onclick: () => sketch(sheet ? 'more' : 'draw') }), sheet ? way('button', '', '<path d="M12 6h16l8 8v28H12V6Z"/><path d="M28 6v8h8M24 21v14M17 28h14"/>', 'New drawing', '', { type: 'button', onclick: () => sketch('draw') }) : null,
-        way('label', '', '<path d="M6 15h8l4-6h12l4 6h8v24H6V15Z"/><circle cx="24" cy="26" r="7.500"/>', 'Photo of a drawing', '', { for: 'snap' }, g), pad.hasCamera() ? way('button', '', '<path d="M5 13h26v22H5V13ZM31 21l12-6v18l-12-6"/>', 'Live camera', '', { type: 'button', onclick: () => sketch('camera') }) : null, way('label', '', '<path d="M8 38V10h12l4 5h16v23H8Z"/><path d="M24 33V22M19 27l5-5 5 5"/>', 'Open a file', '', { for: 'file' }, f)), el('p', { id: 'msg', class: 'msg', role: 'status', text: read(note) }), field('title', 'Title', S.title, v => edit({ title: v }, 'title')), el('div', { id: 'made', hidden: true }),
+        way('label', '', '<path d="M6 15h8l4-6h12l4 6h8v24H6V15Z"/><circle cx="24" cy="26" r="7.500"/>', 'Photo of a drawing', '', { for: 'snap' }, g), way('button', '', '<path d="M5 13h26v22H5V13ZM31 21l12-6v18l-12-6"/>', 'Live camera', '', { type: 'button', id: 'eye', hidden: !pad.hasCamera(), onclick: () => sketch('camera') }), way('label', '', '<path d="M8 38V10h12l4 5h16v23H8Z"/><path d="M24 33V22M19 27l5-5 5 5"/>', 'Open a file', '', { for: 'file' }, f)), el('p', { id: 'msg', class: 'msg', role: 'status', text: read(note) }), field('title', 'Title', S.title, v => edit({ title: v }, 'title')), el('div', { id: 'made', hidden: true }),
         el('div', {}, el('h2', { text: tr('Samples to play with') }), el('div', { class: 'flats' }, Samples.list.map(q => el('button', { type: 'button', 'aria-pressed': S.sample === q.id, onclick: () => sample(q.id) }, el('i', { style: `background-image:url("${flats[q.id]}")` }), tr(q.name)))))];
     },
     build() {
@@ -202,5 +204,7 @@
   hot?.snapshot?.(held);
   // The installable copy works without a connection. A page inside Claude neither needs this nor allows it.
   if (self.top === self && !self.claude && location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => {});
-  hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+  // Claude says later whether this view has a camera, so its button joins the others then.
+  const go = d => start(d).then(() => pad.checkCamera()).then(has => { const b = $('eye'); if (b) b.hidden = !has; if (pad.justAllowed() && !drawing) say('The camera is ready. Press Live camera.', ''); }).catch(e => console.error(e));
+  hot?.ready ? hot.ready(go) : go(hot?.data ?? {});
 }

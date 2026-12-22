@@ -71,10 +71,37 @@ const Pad = (() => {
     function keep() { say('Reading the drawing…'); setTimeout(() => { const r = read(LONG), c = toCanvas(r.img); if (!r.colours.length) { say('No lines were found. Move the slider toward faint lines, or take the photo in better light.'); return; } stop(); base = c; pad = { w: c.width, h: c.height, ops: [], under: c.toDataURL('image/png'), inks: r.colours.slice() }; redo = []; mode = 'draw'; shot = null; repaint(); draw(); say('Now draw on it, or press Colour in.'); on.change(true); }, 30); }
 
     // ---------- the camera, where the browser allows it ----------
-    const hasCamera = () => self.top === self && self.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
-    async function watch() {
-      stop(); let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); } catch (e) { return e.name === 'NotFoundError' ? 'No camera was found on this device.' : 'The camera is switched off for this page. Allow it in your browser settings, or take a photo instead.'; }
-      const v = el('video', { playsinline: true, muted: true, 'aria-label': tr('Live camera') }); v.muted = true; v.srcObject = stream; await v.play().catch(() => {}); mode = 'camera'; cam = { v, stream, last: null, built: null, q: null, still: 0, timer: 0 }; corners = null; shot = null; pick = .5; look(); return 'Point at the drawing so the whole sheet shows.';
+    // Inside Claude the person allows the camera for this page once, and some of Claude's own views never have one. known holds what Claude last said.
+    const LENS = { width: { ideal: 1920 }, height: { ideal: 1080 } }, media = () => navigator.mediaDevices, ASKED = 'maquette.camera', desk = () => matchMedia('(pointer: fine)').matches; let known = null, sure = false, cams = [];
+    const hasCamera = () => self.isSecureContext && !!media()?.getUserMedia && (self.claude ? !!known && known !== 'unavailable' : self.top === self);
+    async function checkCamera() {
+      if (!self.claude?.use) return hasCamera(); const get = n => Promise.resolve(self.claude.use(n)).catch(() => null), p = await get('permissions'); let s = null; try { s = await p?.state?.('camera'); } catch {}
+      // No answer: a computer can still ask, and says so if it is refused. Claude's phone apps never have a camera.
+      sure = !!s; known = s || (desk() ? 'prompt' : 'unavailable'); return hasCamera();
+    }
+    // Claude reloads the page once the camera is allowed. True just after that, so the studio can say it is ready.
+    function justAllowed() { try { const t = +localStorage.getItem(ASKED); localStorage.removeItem(ASKED); return (known === 'granted' || !sure && known === 'prompt') && Date.now() - t < 120000; } catch { return false; } }
+    async function ask() {
+      const first = known; if (self.claude && first !== 'granted') try { localStorage.setItem(ASKED, Date.now()); } catch {}
+      try { const s = await media().getUserMedia({ video: { facingMode: 'environment', ...LENS }, audio: false }); try { localStorage.removeItem(ASKED); } catch {} return s; }
+      catch (e) {
+        if (e.name === 'NotFoundError') throw new Error('No camera was found on this device.'); if (!self.claude) throw new Error('The camera is switched off for this page. Allow it in your browser settings, or take a photo instead.');
+        setTimeout(() => { try { localStorage.removeItem(ASKED); } catch {} }, 4000);        // still here, so nothing was reloaded
+        await checkCamera(); if (first !== 'granted' && known === 'granted') throw new Error('Getting the camera ready…');
+        throw new Error(known === 'granted' ? 'Claude allows the camera, but this computer or browser is blocking it. Check its camera settings, or take a photo instead.' : 'The camera is switched off here. Turn it on under Permissions in this page’s menu, or take a photo instead.');
+      }
+    }
+    const aim = () => desk() ? 'Hold your drawing up to the camera so the whole sheet shows.' : 'Point at the drawing so the whole sheet shows.';
+    async function watch(stream) {
+      stop(); const v = el('video', { playsinline: true, muted: true, 'aria-label': tr('Live camera') }); v.muted = true; v.srcObject = stream; await v.play().catch(() => {}); mode = 'camera'; cam = { v, stream, last: null, built: null, q: null, still: 0, lost: 0, timer: 0 }; corners = null; shot = null; pick = .5; look(); await count(); return aim();
+    }
+    // A computer often has a second camera, such as a phone above the desk.
+    async function count() { try { cams = (await media().enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch { cams = []; } if (view.swap) view.swap.hidden = !(desk() && cams.length > 1); }
+    media()?.addEventListener?.('devicechange', () => { if (cam) count(); });
+    async function swap() {
+      const c = cam; if (!c || c.busy || cams.length < 2) return; c.busy = true; const now = c.stream.getVideoTracks()[0]?.getSettings().deviceId, to = cams[(cams.findIndex(d => d.deviceId === now) + 1) % cams.length]; let s;
+      try { s = await media().getUserMedia({ video: { deviceId: { exact: to.deviceId }, ...LENS }, audio: false }); } catch { c.busy = false; say('That camera could not be opened.'); return; }
+      if (cam !== c) { s.getTracks().forEach(t => t.stop()); return; } c.stream.getTracks().forEach(t => t.stop()); c.stream = s; c.v.srcObject = s; await c.v.play().catch(() => {}); c.q = c.last = c.built = null; c.still = c.lost = 0; c.busy = false; shot = null; outline(); say(aim());
     }
     function look() {
       const c = cam; if (!c) return; c.timer = setTimeout(look, 170); if (!c.v.videoWidth || document.hidden) return; const w = c.v.videoWidth, h = c.v.videoHeight, q = Paper.find(shrink(c.v, w, h, 260).img), moved = q && c.q ? Math.max(...q.map((p, i) => Math.hypot(p[0] - c.q[i][0], p[1] - c.q[i][1]))) : 1;
@@ -103,7 +130,7 @@ const Pad = (() => {
         const faint = el('input', { type: 'range', id: 'pad-pick', min: 0, max: 1, step: .05, oninput: () => { pick = +faint.value; faint.style.setProperty('--p', pick * 100 + '%'); if (mode === 'photo') soon(); else if (cam) cam.built = null; } }); faint.value = pick; faint.style.setProperty('--p', pick * 100 + '%');
         const frame = el('div', { class: 'frame' }, mode === 'photo' ? shot.canvas : cam.v, el('span', { class: 'net', svg: '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="" vector-effect="non-scaling-stroke"/></svg>' })); view.poly = frame.querySelector('polygon'); sheet.append(frame); const fitTo = (w, h) => frame.style.setProperty('--r', w / h);
         if (mode === 'photo') { fitTo(shot.canvas.width, shot.canvas.height); grips(frame); } else { const f = () => cam && fitTo(cam.v.videoWidth || 16, cam.v.videoHeight || 9); cam.v.addEventListener('resize', f); f(); outline(); }
-        root.replaceChildren(sheet, view.msg, el('label', { class: 'faint' }, el('span', { text: tr('Bold lines only') }), faint, el('span', { text: tr('Faint lines too') })), el('div', { class: 'two' }, el('button', { type: 'button', class: 'btn', text: tr(mode === 'photo' ? 'Cancel' : 'Stop camera'), onclick: () => { stop(); mode = 'draw'; shot = null; on.cancel(); } }), el('button', { type: 'button', class: 'btn main', text: tr('Use this drawing'), onclick: () => { if (mode === 'camera') { if (!shot) { say('Hold steady until the model appears.'); return; } cam.v.pause(); } keep(); } })));
+        root.replaceChildren(sheet, view.msg, el('label', { class: 'faint' }, el('span', { text: tr('Bold lines only') }), faint, el('span', { text: tr('Faint lines too') })), el('div', { class: 'two' }, el('button', { type: 'button', class: 'btn', text: tr(mode === 'photo' ? 'Cancel' : 'Stop camera'), onclick: () => { stop(); mode = 'draw'; shot = null; on.cancel(); } }), mode === 'camera' ? view.swap = el('button', { type: 'button', class: 'btn', id: 'pad-swap', text: tr('Switch camera'), hidden: !(desk() && cams.length > 1), onclick: swap }) : null, el('button', { type: 'button', class: 'btn main', text: tr('Use this drawing'), onclick: () => { if (mode === 'camera') { if (!shot) { say('Hold steady until the model appears.'); return; } cam.v.pause(); } keep(); } })));
       }
     }
     let wait = 0; const soon = () => { if (wait) return; wait = setTimeout(() => { wait = 0; if (mode === 'photo') preview(); }, 90); };
@@ -113,7 +140,7 @@ const Pad = (() => {
     }
 
     return {
-      canvas, open, undo, redo: again, photo, watch, stop, hasCamera, say, preview,
+      canvas, open, undo, redo: again, photo, ask, watch, stop, hasCamera, checkCamera, justAllowed, say, preview,
       mount(root) { view = { root }; draw(); }, draw,
       // The same sheet, photo or camera again, in the language just chosen.
       words() { if (live) lift({ pointerId: live.id }); canvas.setAttribute('aria-label', tr('Drawing sheet')); const m = said; draw(); cam?.v.setAttribute('aria-label', tr('Live camera')); cam?.v.play().catch(() => {}); say(...m); }, get data() { return { w: pad.w, h: pad.h, ops: pad.ops, under: pad.under, inks: pad.inks }; }, get mode() { return mode; }, get empty() { return mode === 'draw' && !pad.ops.length && !pad.under; }, get busy() { return !!live; }, order: () => [WHITE, ...used],
