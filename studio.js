@@ -1,0 +1,194 @@
+/* studio.js: the maker's side. State is one plain object, so undo, saving and customer pages all use the same thing. */
+{
+  const { el, BASE, PLAN, model, tint, raster } = Viewer, $ = id => document.getElementById(id), KEY = 'maquette.piece.v1', hot = self.claude?.hot;
+  let S, art, src, stage, hd, ch, tab = 'design', past = [], next = [], lastTag = '', lastAt = 0, geo = '', cost = 0, timer = 0, note = '', preview = false, chipPics, tries = null, sheet = null, drawing = false, id = null, stale = false, pieces = [], before = null, inkAt = 0, inkT = 0, inkCost = 60;
+  const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), SHEET = { title: 'My drawing', build: 'stack', finish: 'card', colours: 10, detail: .5, smooth: .17, thick: .34, lens: .1, soft: .34, backdrop: '#f4b9a2', view: [.34, .92], sun: { az: -2.15, alt: .82 } };
+  const svgUrl = t => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t), flats = {}; for (const q of Samples.list) flats[q.id] = svgUrl(q.draw());
+  const pretty = n => n.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').replace(/^\w/, c => c.toUpperCase()).slice(0, 60) || 'Untitled';
+  const say = (t, t2) => { note = t; const m = $('msg'); if (m) m.textContent = t; const b = $('busy'); b.hidden = !t2; b.textContent = t2 || ''; };
+
+  // ---------- state ----------
+  const readKey = s => [s.colours, s.detail, s.smooth, s.inks].join(), geoKey = s => JSON.stringify([s.build, readKey(s), (s.build === 'plan' ? s.plan : s.art).map(l => [l.id, l.t, !!l.hide]), s.thick, s.puff, s.ink, s.thin, s.metres, s.wallH, s.pins, s.pinH, s.pinBy]);
+  const gap = (a, b) => { const x = Trace.labOf(a), y = Trace.labOf(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  function layersFrom(r, old = [], order) {
+    let ids = r.order.slice(); if (order) { const pick = []; for (const h of order) { const k = ids.filter(k => !pick.includes(k)).sort((a, b) => gap(r.hexes[a], h) - gap(r.hexes[b], h))[0]; if (k !== undefined && gap(r.hexes[k], h) < .09) pick.push(k); } ids = [...pick, ...ids.filter(k => !pick.includes(k))]; }
+    return ids.map(k => { const o = old.filter(l => l.was && gap(l.was, r.hexes[k]) < .05).sort((a, b) => gap(a.was, r.hexes[k]) - gap(b.was, r.hexes[k]))[0], l = { id: k, was: r.hexes[k], hex: r.hexes[k], t: 1 }; return o ? { ...l, t: o.t, finish: o.finish, hide: o.hide, hex: o.hex === o.was ? l.hex : o.hex } : l; });
+  }
+  function grounds(list) {
+    const out = [], add = h => { if (h && out.every(o => gap(o, h) > .035)) out.push(h); }, cs = list.map(l => Trace.labOf(l.hex)).map(c => ({ c, k: Math.hypot(c[1], c[2]) })).sort((a, b) => b.k - a.k);
+    for (const { c, k } of cs.slice(0, 4)) if (k > .03) { const m = Math.min(1, .075 / k); add(Trace.fromLab(.83, c[1] * m, c[2] * m)); } const f = cs[0]; if (f && f.k > .03) { const m = Math.min(1, .07 / f.k); add(Trace.fromLab(.36, f.c[1] * m, f.c[2] * m)); } ['#b9c3bd', '#dedbd9', '#8d9aa8', '#2d2b31'].forEach(add); return out.slice(0, 7);
+  }
+  function edit(patch, tag = '') { const now = performance.now(); if (!tag || tag !== lastTag || now - lastAt > 900) { past.push(S); if (past.length > 80) past.shift(); next = []; } lastTag = tag; lastAt = now; S = { ...S, ...patch }; apply(); }
+  function step(from, to) { if (!from.length) return; to.push(S); S = from.pop(); lastTag = ''; apply(); draw(); }
+  const layers = () => S.build === 'plan' ? S.plan : S.art, setLayers = (l, tag) => edit(S.build === 'plan' ? { plan: l } : { art: l }, tag);
+
+  function apply() {
+    tint(S); $('undo').disabled = !past.length; $('redo').disabled = !next.length; $('name').textContent = S.title || 'Untitled'; $('cap').textContent = S.caption; $('cap').hidden = !S.caption; keep(); if (!stage) return;
+    clearTimeout(timer); if (geoKey(S) !== geo) { if (cost > 250) say(note, 'Cutting pieces…'); timer = setTimeout(rebuild, cost > 90 ? 110 : 0); } else { stage.s = model(S); stage.layers = stage.s.layers; stage.dress(); hd.sync(); }
+  }
+  function rebuild() {
+    const t = performance.now(), kind = stage.s?.build, r = src.reading(S); if (S.art.length === 0 || S.read !== readKey(S)) S = { ...S, art: layersFrom(r, S.art, S.order), read: readKey(S), order: null };
+    geo = geoKey(S); const wasIn = stage.inside; if (wasIn && S.build !== 'plan') stage.leave(true); stage.build(model(S), src); cost = performance.now() - t; tint(S); say(note, ''); hd.sync(); hd.card(null); if (kind && kind !== S.build) { hd.reset(); stage.lift = 0; stage.liftTo = 1; stage.intro = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : { t: 0, d: 1.5, from: 0 }; stage.swing(...S.view, 1.4, 1); hd.sync(); } list(); keep();
+  }
+  const held = () => ({ S: tries || S, id, sheet: drawing && pad.mode === 'draw' ? pad.data : sheet, art: S?.sample || sheet ? null : art?.url, drawing: drawing && pad.mode === 'draw' });
+  function keep() { stale = true; try { localStorage.setItem(KEY, JSON.stringify(held())); } catch { try { localStorage.removeItem(KEY); } catch {} } }
+
+  // ---------- bringing a design in ----------
+  async function load(url, s, keepArt, page = null) {
+    say('', 'Reading the design…'); await new Promise(r => setTimeout(r, 30)); let got; if (page) { await pad.open(page); got = copy(pad.picture(1000)); } else got = await raster(url); sheet = page; art = { url: keepArt ? url : got.canvas.toDataURL('image/png'), canvas: got.canvas }; src = Engine.source(got.img); S = s; geo = ''; past = []; next = []; stage.leave(true);
+    const r = src.reading(S); if (S.auto) { S.auto = null; S.build = Trace.guess(r); S.art = layersFrom(r); S.read = readKey(S); if (r.shaded) { S.pins = 100; S.print = true; } const flat = S.build === 'plan', g = grounds(S.art), base = S.art[0]?.hex || '#ffffff'; S.backdrop = flat ? '#b9c3bd' : g.find(h => gap(h, base) > .13) || '#b9c3bd'; note = flat ? 'Read as a drawing in ink, so it became a raised plan. Set its real width under Build.' : S.build === 'pins' ? 'Read as a photo or shaded picture, so it became a field of pins.' : `Read as flat artwork in ${S.art.length} colours, so it became stacked sheets.`; }
+    apply(); clearTimeout(timer); rebuild(); hd.reset(); hd.sync(); stage.reveal(S.view); $('undo').disabled = $('redo').disabled = true; draw(); say(note, '');
+  }
+  const sample = k => { const q = Samples.list.find(s => s.id === k); note = ''; shelve(); id = null; return load(flats[k], { ...structuredClone(BASE), title: q.title, ...structuredClone(q.set), sample: k }, true); };
+  async function take(file) {
+    if (!file) return; const n = file.name || 'Pasted design', type = file.type; say('', 'Reading the design…');
+    try {
+      let url; if (type === 'application/pdf' || /\.pdf$/i.test(n)) url = await pdf(file); else if (/^image\/(png|jpe?g|webp|gif|svg\+xml|avif|bmp|hei[cf])$/.test(type) || /\.(png|jpe?g|webp|gif|svg|avif|bmp|hei[cf])$/i.test(n)) url = /svg/.test(type) || /\.svg$/i.test(n) ? svgUrl(sized(await file.text())) : await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(file); }); else { say('That file type cannot be read. Use PNG, JPG, SVG or PDF.', ''); return; }
+      shelve(); id = fresh(); await load(url, { ...structuredClone(BASE), title: pretty(n), auto: true });
+    } catch (e) { console.error(e); say(e.message === 'empty' ? 'That picture is empty. Check that its layers are visible, then export it again.' : 'That file could not be opened. Export it again as PNG and add that.', ''); }
+  }
+  // An SVG without a width or height has no size as an image, so take it from its viewBox.
+  function sized(t) { const d = new DOMParser().parseFromString(t, 'image/svg+xml'), s = d.documentElement; if (s.nodeName !== 'svg') throw new Error('svg'); const v = (s.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), px = k => { const a = s.getAttribute(k) || ''; return /%/.test(a) ? 0 : parseFloat(a) || 0; }; let w = px('width') || v[2] || 1000, h = px('height') || v[3] || 1000; if (v.length !== 4) s.setAttribute('viewBox', `0 0 ${w} ${h}`); const k = 1600 / Math.max(w, h); s.setAttribute('width', w * k); s.setAttribute('height', h * k); return new XMLSerializer().serializeToString(d); }
+  async function pdf(file) { const at = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/', lib = await import(at + 'pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = at + 'pdf.worker.min.mjs'; const page = await (await lib.getDocument({ data: await file.arrayBuffer() }).promise).getPage(1), v = page.getViewport({ scale: 1 }), view = page.getViewport({ scale: 2000 / Math.max(v.width, v.height) }), c = el('canvas'); c.width = view.width; c.height = view.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await page.render({ canvasContext: x, viewport: view }).promise; return c.toDataURL('image/png'); }
+
+  // ---------- drawing: the model rises while you are still at it ----------
+  const copy = ({ canvas, img }) => { const c = el('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return { canvas: c, img }; };
+  const pad = Pad.create({
+    // A quick rough model while the pen is down, then a fine one once it lifts.
+    change(final) { clearTimeout(inkT); inkT = setTimeout(() => { raise(false); if (final) inkT = setTimeout(() => raise(true), 420); }, final ? 0 : Math.max(0, inkAt + Math.max(90, inkCost * 2.2) - performance.now())); },
+    fresh() { const was = held(); shelve(); begin(); pad.open(null).then(() => { pad.draw(); raise(true); pad.say('Fresh sheet. ', el('button', { type: 'button', class: 'lnk', text: 'Go back to the last one', onclick: () => { id = was.id; S = was.S; pad.open(was.sheet).then(() => { pad.draw(); raise(true); }); } })); }); },
+    cancel() { const w = before; before = null; leave(); if (w) { ({ S, art, src, sheet, id } = w); geo = ''; past = []; next = []; apply(); clearTimeout(timer); rebuild(); hd.reset(); stage.reveal(S.view); draw(); } },
+  });
+  function begin() { id = fresh(); S = { ...structuredClone(BASE), ...structuredClone(SHEET) }; const n = Math.max(0, ...pieces.map(p => p.title === S.title ? 1 : p.title.startsWith(S.title + ' ') ? +p.title.slice(S.title.length + 1) || 0 : 0)); if (n) S.title += ' ' + (n + 1); if (drawing) S.build = $('kinds').dataset.kind || S.build; sheet = Pad.blank(); past = []; next = []; }
+  function raise(final) {
+    if (!drawing || (final && pad.busy)) return; const t = performance.now(), shot = pad.picture(final ? 1000 : 460); if (final) shot.canvas = copy(shot).canvas; src = Engine.source(shot.img);
+    S = { ...S, inks: pad.order() }; const r = src.reading(S); S = { ...S, art: layersFrom(r, S.art, S.inks), read: readKey(S), order: null }; S.thick = Engine.clamp(1.5 / S.art.length, .17, .34); geo = geoKey(S); stage.lift = stage.liftTo = 1; stage.intro = null; stage.grow(model(S), src); hd.sync(); hd.card(null);
+    inkCost = performance.now() - t; inkAt = performance.now(); if (final) { art = { canvas: shot.canvas, url: null }; if (pad.mode === 'draw') { sheet = pad.data; tint(S); keep(); } }
+  }
+  async function sketch(how, file) {
+    const was = { S, art, src, sheet, id }; let msg = pad.empty || how !== 'more' ? 'Draw here. The model rises as you go.' : ''; say('', '');
+    try { if (how !== 'more') { shelve(); begin(); await pad.open(null); if (how === 'photo') msg = await pad.photo(file); if (how === 'camera') { msg = await pad.watch(); if (pad.mode !== 'camera') throw new Error(msg); } } else await pad.open(sheet); }
+    catch (e) { console.error(e); ({ S, art, src, sheet, id } = was); draw(); say(how === 'camera' ? e.message : 'That picture could not be opened. Try taking it again.', ''); return; }
+    before = how === 'more' || how === 'draw' ? null : was; drawing = stage.bare = true; stage.leave(true); document.body.classList.add('drawing'); $('see').hidden = $('undo').hidden = $('redo').hidden = true; $('done').hidden = false; tint(S); draw(); hd.reset();
+    if (pad.mode === 'photo') { pad.preview(); } raise(pad.mode === 'draw'); stage.lift = stage.liftTo = 1; stage.resize(); stage.swing(S.view[0], S.view[1], 0, 1); pad.say(msg);
+  }
+  function leave() { clearTimeout(inkT); pad.stop(); drawing = stage.bare = false; document.body.classList.remove('drawing'); $('see').hidden = $('undo').hidden = $('redo').hidden = false; $('done').hidden = true; tab = 'design'; }
+  function done() {
+    if (pad.mode !== 'draw') { pad.say('Press “Use this drawing” first.'); return; } raise(true); before = null; const none = pad.empty; leave(); if (none) { sheet = null; id = null; sample('casa'); return; }
+    note = ''; apply(); draw(); hd.reset(); hd.sync(); stage.resize(); stage.reveal(S.view);
+  }
+
+  // ---------- the shelf: everything made on this device ----------
+  const shelf = (() => { let db; const open = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('maquette', 1); r.onupgradeneeded = () => r.result.createObjectStore('pieces', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }), run = (mode, f) => open().then(d => new Promise((ok, no) => { const t = d.transaction('pieces', mode), q = f(t.objectStore('pieces')); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); })); return { all: () => run('readonly', s => s.getAll()), put: p => run('readwrite', s => s.put(p)), drop: k => run('readwrite', s => s.delete(k)) }; })();
+  let thumb = null; const snap = () => { const c = el('canvas'), v = stage.canvas, k = Math.min(v.width, v.height * 1.1); c.width = 220; c.height = 200; c.getContext('2d').drawImage(v, (v.width - k) / 2, (v.height - k / 1.1) / 2, k, k / 1.1, 0, 0, 220, 200); return c.toDataURL('image/jpeg', .82); };
+  function shelve() {
+    if (!stale || !id || !S || S.sample || (sheet && !sheet.ops.length && !sheet.under)) return; stale = false; let pic = thumb?.id === id ? thumb.pic : null; if (!pic && art) { const c = el('canvas'); c.width = 220; c.height = 200; const x = c.getContext('2d'), k = Math.min(180 / art.canvas.width, 160 / art.canvas.height); x.fillStyle = S.backdrop; x.fillRect(0, 0, 220, 200); x.drawImage(art.canvas, 110 - art.canvas.width * k / 2, 100 - art.canvas.height * k / 2, art.canvas.width * k, art.canvas.height * k); pic = c.toDataURL('image/jpeg', .82); }
+    const h = held(), p = { id, at: Date.now(), title: S.title, thumb: pic, S: structuredClone(h.S), sheet: h.sheet ? structuredClone(h.sheet) : null, art: h.art || null }; pieces = [p, ...pieces.filter(q => q.id !== id)]; shelf.put(p).catch(() => {}); if (tab === 'design' && !drawing) made();
+  }
+  function made() {
+    const box = $('made'); if (!box) return; box.hidden = !pieces.length; if (!pieces.length) return;
+    box.replaceChildren(el('h2', { text: 'Made on this device' }), el('div', { class: 'flats' }, pieces.map(p => el('div', { class: 'mine' }, el('button', { type: 'button', 'aria-pressed': p.id === id, onclick: async () => { if (p.id === id) return; shelve(); id = p.id; note = ''; await load(p.art, { ...structuredClone(BASE), ...structuredClone(p.S) }, true, p.sheet); stale = false; } }, el('i', { style: `background-image:url("${p.thumb}");background-size:cover` }), p.title || 'Untitled'),
+      el('button', { type: 'button', class: 'bin', 'aria-label': 'Delete ' + (p.title || 'Untitled'), title: 'Delete', svg: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>', onclick: () => { pieces = pieces.filter(q => q.id !== p.id); shelf.drop(p.id).catch(() => {}); if (p.id === id) stale = false; made(); const m = $('msg'); m?.replaceChildren('Deleted. ', el('button', { type: 'button', class: 'lnk', text: 'Bring it back', onclick: () => { pieces = [p, ...pieces].sort((a, b) => b.at - a.at); shelf.put(p).catch(() => {}); made(); say('', ''); } })); } })))));
+  }
+
+  // ---------- taking it away ----------
+  async function hand(name, blob) {
+    const picture = blob.type.startsWith('image/'); if (picture && matchMedia('(pointer: coarse)').matches) return frame(name, blob);
+    if (self.claude?.use) { const d = await Promise.race([claude.use('downloads'), new Promise(r => setTimeout(r, 8000, null))]); if (!d) { if (picture) return frame(name, blob); throw new Error('This link can only save pictures. Ask the person who shared it with you for this file.'); } try { await d.save({ filename: name, data: blob }); } catch (e) { if (picture && !['declined', 'rate_limited'].includes(e.code)) return frame(name, blob); throw new Error(e.code === 'declined' ? 'Not saved.' : e.code === 'rate_limited' ? 'A save is already open. Finish that one first.' : 'This view could not save the file.'); } return; }
+    const a = el('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+  }
+  // On a phone, and for anyone who only has the link, the picture opens large so it can be held and saved, or sent straight on.
+  async function frame(name, blob) {
+    const url = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }), file = new File([blob], name, { type: blob.type }), can = (() => { try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; } })(), touch = matchMedia('(pointer: coarse)').matches, d = el('dialog', { class: 'photo', 'aria-label': 'Your picture' });
+    const send = el('button', { type: 'button', class: 'btn main', text: 'Send it', onclick: () => navigator.share({ files: [file], title: S.title }).catch(e => { if (e.name !== 'AbortError') send.remove(); }) }); d.append(el('img', { src: url, alt: S.title }), el('p', { text: touch ? 'Press and hold the picture to save or send it.' : 'Right-click the picture to save it.' }), el('div', { class: 'two' }, can ? send : null, el('button', { type: 'button', class: 'btn', text: 'Close', onclick: () => d.close() }))); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); return 'shown';
+  }
+  const slug = () => (S.title || 'piece').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'piece';
+  async function customerPage() {
+    const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.text(); }, [css, ...js] = await Promise.all(['style.css', 'vendor/three-0.170.0.js', 'trace.js', 'engine.js', 'viewer.js'].map(get)), esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const { read, order, auto, sample, ...s } = S, data = JSON.stringify({ s, art: art.canvas.toDataURL('image/png') }).replace(/</g, '\\u003c');
+    return new Blob([`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(S.title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(S.caption || S.title + ', a 3D piece you can turn and take apart.')}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&display=swap"><style>${css}</style></head><body class="customer"><div id="app" class="app solo"></div>${js.map(t => '<script>' + t.replace(/<\/script/gi, '<\\/script') + '</' + 'script>').join('')}<script type="application/json" id="piece">${data}</` + `script><script>Viewer.open(JSON.parse(document.getElementById('piece').textContent))</` + 'script></body></html>'], { type: 'text/html' });
+  }
+  async function run(label, f, b) { b.disabled = true; say(label, ''); await new Promise(r => setTimeout(r, 40)); try { say(await f(), ''); } catch (e) { console.error(e); say(/^(Saving|Not saved|A save|This view|This link)/.test(e.message) ? e.message : 'That did not work. Reload the page and try again.', ''); } b.disabled = false; }
+  const outs = {
+    page: () => customerPage().then(b => hand(slug() + '.html', b)).then(() => 'Saved. Send the file, or put it on your site.'),
+    pic: async () => { const phone = matchMedia('(pointer: coarse)').matches, k = (phone ? 2000 : 2800) / Math.max(stage.W, stage.H); stage.on.progress = p => say(`Developing the picture, ${Math.round(p * 100)}%`, ''); const c = await stage.photo(Math.round(stage.W * k), Math.round(stage.H * k), phone ? 90 : 160), type = phone ? 'image/jpeg' : 'image/png'; return await hand(slug() + (phone ? '.jpg' : '.png'), await new Promise(r => c.toBlob(r, type, .93))) === 'shown' ? '' : 'Saved.'; },
+    solid: async () => { const u = async b => new Uint8Array(await b.arrayBuffer()), z = THREE.zipSync({ [slug() + '.glb']: await u(await stage.glb()), [slug() + '.usdz']: await u(await stage.usdz()) }, { level: 0 }); await hand(slug() + '-3d.zip', new Blob([z], { type: 'application/zip' })); return 'Saved. The GLB opens in Blender, Rhino and SketchUp. The USDZ opens in AR on an iPhone.'; },
+  };
+
+  // ---------- panel ----------
+  const slider = (id, label, min, max, st, fmt, get, set) => { const o = el('output', { for: id }), i = el('input', { type: 'range', id, min, max, step: st, oninput: () => { set(+i.value); show(); } }), show = () => { o.textContent = fmt(+i.value); i.style.setProperty('--p', (i.value - min) / (max - min) * 100 + '%'); }; i.value = get(); show(); return el('label', { class: 'sl' }, el('span', { text: label }), o, i); };
+  const num = (key, label, min, max, st, fmt) => slider('s-' + key, label, min, max, st, fmt, () => S[key], v => edit({ [key]: v }, key)), check = (id, label, on, set) => { const i = el('input', { type: 'checkbox', id, onchange: () => set(i.checked) }); i.checked = on; return el('label', { class: 'ck' }, i, label); }, pct = v => Math.round(v * 100) + '%';
+  const field = (id, label, value, set, more = {}) => { const t = more.area ? 'textarea' : 'input', i = el(t, { id, maxlength: more.max || 80, placeholder: more.ph, type: t === 'input' ? more.type || 'text' : null, inputmode: more.mode, oninput: () => set(i.value) }); i.value = value; return el('label', { class: 'fld' }, el('span', { text: label }), i); };
+  const ICON = {
+    stack: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M26 5 47 15 26 25 5 15Z"/><path d="M5 22l21 10 21-10M5 29l21 10 21-10"/></g>',
+    plan: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 30 26 40 47 30 26 20Z"/><path d="M5 30V16l21-10v14M26 6l21 10v14M26 20v-3l10 5v13M16 25V13"/></g>',
+    pins: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' + [[8, 24], [17, 14], [26, 6], [35, 16], [44, 26]].map(([x, y]) => `<path d="M${x - 3.6} ${y + 2}l3.6-2 3.6 2v${38 - y}h-7.200Z"/>`).join('') + '</g>',
+    soft: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M26 39C6 30 4 9 17 8c5 0 9 4 9 7 0-3 4-7 9-7 13 1 11 22-9 31Z"/><path d="M12 19c0-4 2-6 5-6"/></g>',
+  };
+  const KINDS = [['stack', 'Stacked sheets'], ['plan', 'Raised plan'], ['pins', 'Field of pins'], ['soft', 'Soft shapes']];
+  const TABS = {
+    design() {
+      const hide = 'position:absolute;opacity:0;width:1px;height:1px', f = el('input', { type: 'file', id: 'file', accept: 'image/*,.svg,.pdf', style: hide, onchange: () => take(f.files[0]) }), g = el('input', { type: 'file', id: 'snap', accept: 'image/*', style: hide, onchange: () => g.files[0] && sketch('photo', g.files[0]) }), way = (tag, cls, icon, t, d, more, ...kids) => el(tag, { class: 'way ' + cls, ...more }, ...kids, el('span', { svg: `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>` }), el('b', { text: t }), d ? el('small', { text: d }) : null);
+      setTimeout(made); return [el('div', { class: 'ways' }, way('button', 'big', '<path d="M6 36c5-14 9-20 13-19 5 1-3 15 2 16 5 1 6-13 11-13 4 0 1 9 5 9 2 0 4-2 5-4"/><path d="M6 43h36"/>', sheet ? 'Keep drawing' : 'Draw something', sheet ? 'Your sheet is as you left it.' : 'The model rises as you draw.', { type: 'button', onclick: () => sketch(sheet ? 'more' : 'draw') }), sheet ? way('button', '', '<path d="M12 6h16l8 8v28H12V6Z"/><path d="M28 6v8h8M24 21v14M17 28h14"/>', 'New drawing', '', { type: 'button', onclick: () => sketch('draw') }) : null,
+        way('label', '', '<path d="M6 15h8l4-6h12l4 6h8v24H6V15Z"/><circle cx="24" cy="26" r="7.500"/>', 'Photo of a drawing', '', { for: 'snap' }, g), pad.hasCamera() ? way('button', '', '<path d="M5 13h26v22H5V13ZM31 21l12-6v18l-12-6"/>', 'Live camera', '', { type: 'button', onclick: () => sketch('camera') }) : null, way('label', '', '<path d="M8 38V10h12l4 5h16v23H8Z"/><path d="M24 33V22M19 27l5-5 5 5"/>', 'Open a file', '', { for: 'file' }, f)), el('p', { id: 'msg', class: 'msg', role: 'status', text: note }), field('title', 'Title', S.title, v => edit({ title: v }, 'title')), el('div', { id: 'made', hidden: true }),
+        el('div', {}, el('h2', { text: 'Samples to play with' }), el('div', { class: 'flats' }, Samples.list.map(q => el('button', { type: 'button', 'aria-pressed': S.sample === q.id, onclick: () => sample(q.id) }, el('i', { style: `background-image:url("${flats[q.id]}")` }), q.name))))];
+    },
+    build() {
+      const own = { stack: () => [num('thick', 'Sheet thickness', .04, .9, .01, v => (v * 3).toFixed(1) + ' cm on a 30 cm piece'), num('colours', 'Colours', 2, 12, 1, v => 'up to ' + v), num('detail', 'Small details', 0, 1, .05, pct), num('smooth', 'Smooth edges', 0, 1, .05, pct)], soft: () => [num('puff', 'Puff', .3, 2, .05, pct), num('colours', 'Colours', 2, 12, 1, v => 'up to ' + v), num('detail', 'Small details', 0, 1, .05, pct)],
+        plan: () => [num('metres', 'Real width of the drawing', 3, 80, .5, v => v + ' m'), num('wallH', 'Wall height', .4, 6, .1, v => v.toFixed(1) + ' m'), num('thin', 'Thinnest wall to raise', 0, 1, .05, pct), num('ink', 'How dark walls are', 0, 1, .05, pct)], pins: () => [num('pins', 'Pins along the long side', 30, 140, 2, v => v), num('pinH', 'Height', .3, 4.5, .1, v => (v * 3).toFixed(0) + ' cm on a 30 cm piece')] }[S.build]();
+      if (S.build === 'plan') own.push(check('poche', 'Dark wall tops', S.poche, v => edit({ poche: v }))); if (S.build === 'pins') { const s = el('select', { id: 'pinby', onchange: () => edit({ pinBy: s.value }) }, [['light', 'Light areas rise'], ['dark', 'Dark areas rise'], ['layers', 'Follow the layer order']].map(([v, t]) => el('option', { value: v, text: t }))); s.value = S.pinBy; own.push(el('label', { class: 'fld' }, el('span', { text: 'What rises' }), s)); }
+      return [el('div', { class: 'kinds', role: 'group', 'aria-label': 'Build as' }, KINDS.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': S.build === k, onclick: () => { if (S.build !== k) { edit({ build: k }); draw(); } } }, el('span', { svg: `<svg viewBox="0 0 52 44" aria-hidden="true">${ICON[k]}</svg>` }), t))), el('div', { class: 'sls' }, own), el('div', {}, el('h2', { text: S.build === 'plan' ? 'Parts' : 'Layers, top to bottom' }), el('ul', { class: 'layers', id: 'layers' }))];
+    },
+    finish() {
+      chipPics = stage.chips(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()); const g = grounds(S.art), pick = el('input', { type: 'color', class: 'sw', id: 'ground', title: 'Any colour', 'aria-label': 'Any backdrop colour', oninput: () => edit({ backdrop: pick.value }, 'bg') }); pick.value = S.backdrop;
+      const press = (box, b) => box.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)), F = el('div', { class: 'chips' }, Object.entries(Engine.FINISHES).map(([k, f]) => { const b = el('button', { type: 'button', 'aria-pressed': S.finish === k, onclick: () => { edit({ finish: k }); press(F, b); } }, el('img', { src: chipPics[k], alt: '', width: 72, height: 72 }), f.name); return b; })), G = el('div', { class: 'grounds' }, g.map(h => { const b = el('button', { type: 'button', 'aria-label': 'Backdrop ' + h, style: 'background:' + h, 'aria-pressed': S.backdrop === h, onclick: () => { edit({ backdrop: h }); press(G, b); pick.value = h; } }); return b; }), pick);
+      return [el('div', {}, el('h2', { text: 'Made from' }), F), el('p', { text: 'Give single layers their own finish under Build, such as one brass sheet in a card model.' }), S.build === 'stack' || S.build === 'soft' ? check('print', 'Keep shading and texture from the artwork', S.print, v => edit({ print: v })) : null, el('div', {}, el('h2', { text: 'Backdrop' }), G)];
+    },
+    light() {
+      const d = Viewer.dial(() => S.sun, v => edit({ sun: v }, 'sun')), set = (n, az, alt) => el('button', { type: 'button', class: 'btn', text: n, onclick: () => { edit({ sun: { az, alt } }); d.draw(); } });
+      return [el('div', {}, el('h2', { text: 'Sun' }), el('div', { class: 'sunrow' }, d, el('div', {}, set('Morning', 1.75, .34), set('Midday', 3.1, 1.12), set('Afternoon', -2.15, .74), set('Evening', -1.75, .24)))), el('p', { text: 'Drag the sun around the piece. Closer to the middle is higher in the sky.' }), el('div', { class: 'sls' }, num('soft', 'Shadow softness', 0, 1, .02, pct), num('lens', 'Lens blur', 0, 1, .02, pct))];
+    },
+    share() {
+      const a = S.allow, al = (k, t) => check('al-' + k, t, a[k], v => edit({ allow: { ...S.allow, [k]: v } })), b = (k, t, busy, c = 'btn') => { const x = el('button', { type: 'button', class: c, text: t, onclick: () => run(busy, outs[k], x) }); return x; };
+      return [el('div', { class: 'outs' }, b('pic', 'Save picture', 'Developing the picture…', 'btn main'), b('page', 'Save as a web page', 'Packing the page…'), b('solid', 'Save 3D files', 'Packing 3D files…')), el('p', { id: 'msg', class: 'msg', role: 'status', text: note }),
+        field('caption', 'Caption', S.caption, v => edit({ caption: v }, 'cap'), { area: true, max: 240, ph: 'One or two lines people see under the title.' }), el('p', { text: 'To label a piece, press it on the model and write its note there.' }),
+        el('div', {}, el('h2', { text: 'What people can do on the web page' }), al('lift', 'Lay it flat and pull the layers apart'), al('pull', 'Pick pieces up and put them back'), al('light', 'Move the sun'), al('inside', 'Step inside a plan')),
+        el('div', {}, el('h2', { text: 'Finishes they can try' }), Object.entries(Engine.FINISHES).map(([k, f]) => check('of-' + k, f.name, a.finish.includes(k), v => edit({ allow: { ...S.allow, finish: Object.keys(Engine.FINISHES).filter(q => q === k ? v : S.allow.finish.includes(q)) } })))), field('email', 'Your email, if you want an "Ask about it" button', S.email, v => edit({ email: v.trim() }, 'mail'), { type: 'email', mode: 'email', ph: 'you@studio.com' })];
+    },
+  };
+  function list() {
+    const ul = $('layers'); if (!ul) return; const L = layers(), plan = S.build === 'plan', put = (i, p, tag) => setLayers(L.map((l, j) => j === i ? { ...l, ...p } : l), tag);
+    ul.replaceChildren(...L.map((l, i) => {
+      const c = el('input', { type: 'color', class: 'sw', id: 'lc-' + i, 'aria-label': 'Colour of ' + (l.name || 'layer ' + (i + 1)), oninput: () => put(i, { hex: c.value }, 'hex' + i) }); c.value = l.hex; const name = l.name || 'Layer ' + (i + 1), f = el('select', { id: 'lf-' + i, 'aria-label': 'Finish of ' + name, onchange: () => { put(i, { finish: f.value || undefined }); list(); } }, el('option', { value: '', text: 'Same finish as the piece' }), Object.entries(Engine.FINISHES).map(([k, q]) => el('option', { value: k, text: q.name }))); f.value = l.finish || '';
+      const mv = (d, t, p) => el('button', { type: 'button', 'aria-label': `Move ${name} ${t}`, title: 'Move ' + t, disabled: !L[i + d], svg: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`, onclick: () => { const n = L.slice(); [n[i], n[i + d]] = [n[i + d], n[i]]; setLayers(n); list(); } });
+      const eye = el('button', { type: 'button', 'aria-label': (l.hide ? 'Show ' : 'Hide ') + name, title: l.hide ? 'Show' : 'Hide', svg: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 10s3-5.500 8-5.500S18 10 18 10s-3 5.500-8 5.500S2 10 2 10Z"/><circle cx="10" cy="10" r="2.300"/>${l.hide ? '<path d="M4 17 16 3"/>' : ''}</svg>`, onclick: () => { put(i, { hide: !l.hide }); list(); } });
+      const mid = plan || S.build === 'pins' ? el('span', { text: name }) : slider('lt-' + i, S.build === 'soft' && i ? 'Puff' : 'Thickness', .2, 6, .1, v => v.toFixed(1) + '×', () => l.t, v => put(i, { t: v }, 't' + i));
+      return el('li', { class: l.hide ? 'off' : '', onpointerenter: () => { const p = stage.parts.filter(p => p.layer === i && p.order > 0); if (p.length && p.length < 60) { p.forEach(q => { q.vz += 1.6; }); } } }, c, mid, el('div', { class: 'mv' }, plan ? null : mv(1, 'up', 'm5 12 5-5 5 5'), plan ? null : mv(-1, 'down', 'm5 8 5 5 5-5'), eye), S.build === 'pins' ? null : f);
+    }).reverse());
+  }
+  function draw() {
+    if (drawing) { const root = el('div', { class: 'pad' }); $('pane').replaceChildren(root); pad.mount(root); kinds(); return; } $('tabs').replaceChildren(...[['design', 'Design'], ['build', 'Build'], ['finish', 'Finish'], ['light', 'Light'], ['share', 'Share']].map(([k, t]) => el('button', { type: 'button', role: 'tab', id: 'tab-' + k, 'aria-selected': tab === k, 'aria-controls': 'pane', tabindex: tab === k ? 0 : -1, text: t, onclick: () => { tab = k; draw(); $('pane').scrollTop = 0; } }))); $('pane').replaceChildren(...TABS[tab]().filter(Boolean)); $('pane').setAttribute('aria-labelledby', 'tab-' + tab); list();
+  }
+  const kinds = () => { $('kinds').dataset.kind = S.build; $('kinds').replaceChildren(...KINDS.map(([k, t]) => el('button', { type: 'button', 'aria-pressed': S.build === k, 'aria-label': t, title: t, svg: `<svg viewBox="0 0 52 44" aria-hidden="true">${ICON[k]}</svg>`, onclick: () => { S = { ...S, build: k, finish: S.finish === 'card' && k === 'soft' ? 'glaze' : S.finish === 'glaze' && k !== 'soft' ? 'card' : S.finish }; raise(!pad.busy); kinds(); } }))); };
+  $('tabs').addEventListener('keydown', e => { const k = Object.keys(TABS), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; tab = k[(k.indexOf(tab) + d + k.length) % k.length]; draw(); $('tab-' + tab).focus(); });
+  function look(on) { preview = on; document.body.classList.toggle('customer', on); $('app').classList.toggle('solo', on); $('see').textContent = on ? 'Back to studio' : 'Present'; stage.pick(null); hd.owner = !on; ch.hidden = !on; if (on) { tries = S; ch.draw(); } else if (tries) { S = tries; tries = null; apply(); } }
+
+  // ---------- start ----------
+  async function start(d = {}) {
+    const bad = t => { $('name').textContent = 'Maquette'; $('cap').textContent = t; };
+    try { stage = new Engine.Stage($('view')); } catch (e) { console.error(e); return bad('Maquette needs WebGL, which is switched off in this browser. Turn on hardware acceleration, or try another browser.'); }
+    self.stage = stage; hd = Viewer.hands($('stage'), stage, () => S || BASE, { owner: true, onNote: (k, v) => { const n = { ...S.notes }; if (v.title || v.text) n[k] = v; else delete n[k]; edit({ notes: n }, 'note' + k); } }); ch = Viewer.choices($('stage'), stage, () => S, v => { S = { ...S, ...v }; stage.s = model(S); stage.layers = stage.s.layers; v.sun ? stage.sun(S.sun) : stage.dress(); }); ch.hidden = true;
+    stage.on.still = () => { if (id && !S.sample && !stage.inside && stage.liftTo === 1 && !(drawing && pad.mode !== 'draw')) { thumb = { id, pic: snap() }; shelve(); } }; $('done').onclick = done; shelf.all().then(l => { pieces = [...pieces, ...l.filter(p => !pieces.some(q => q.id === p.id))].sort((a, b) => b.at - a.at); made(); }).catch(() => {}); addEventListener('pagehide', shelve);
+    $('undo').onclick = () => step(past, next); $('redo').onclick = () => step(next, past); $('see').onclick = () => { if (stage.s) look(!preview); };
+    addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName.replace('INPUT', document.activeElement.type === 'range' ? '' : 'INPUT'))) { e.preventDefault(); if (drawing) e.shiftKey ? pad.redo() : pad.undo(); else e.shiftKey ? step(next, past) : step(past, next); } });
+    let deep = 0; addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { deep++; $('drop').hidden = false; } }); addEventListener('dragleave', () => { if (--deep <= 0) { deep = 0; $('drop').hidden = true; } }); addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); deep = 0; $('drop').hidden = true; if (!preview && !drawing) take(e.dataTransfer.files[0]); });
+    addEventListener('paste', e => { const f = [...e.clipboardData.files][0]; if (f && !preview && !drawing) { e.preventDefault(); take(f); } });
+    let old = d.S ? d : null; if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+    if (old?.S?.build) try { const s = { ...structuredClone(BASE), ...old.S }; id = old.id || (s.sample ? null : fresh()); if (s.sample ? flats[s.sample] : old.sheet || old.art) { await load(s.sample ? flats[s.sample] : old.art, s, true, old.sheet || null); if (old.drawing && old.sheet) await sketch('more'); return; } } catch (e) { console.error(e); }
+    await sample('casa');
+  }
+  hot?.snapshot?.(held);
+  // The installable copy works without a connection. A page inside Claude neither needs this nor allows it.
+  if (self.top === self && !self.claude && location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => {});
+  hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
