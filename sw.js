@@ -1,7 +1,7 @@
 /* sw.js: keeps the installed app working without a connection.
    The app's own files are fetched fresh when there is a connection, so a new version arrives by itself. */
 const SHELF = 'maquette-1';
-const FILES = ['./', 'index.html', 'style.css', 'words.js', 'vendor/three-0.170.0.js', 'trace.js', 'paper.js', 'engine.js', 'viewer.js', 'pad.js', 'samples.js', 'studio.js', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const FILES = ['./', 'index.html', 'style.css', 'words.js', 'logo.js', 'vendor/three-0.170.0.js', 'trace.js', 'paper.js', 'engine.js', 'viewer.js', 'pad.js', 'samples.js', 'studio.js', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 // The typeface is kept from the first visit too. If it cannot be fetched the app still installs, in the device's own typeface.
 const TYPE = 'https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600&display=swap';

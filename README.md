@@ -1,3 +1,5 @@
+<img src="icons/icon-192.png" width="96" alt="">
+
 # Maquette
 
 Draw something and watch it rise into a 3D model you can turn, take apart and relight.
