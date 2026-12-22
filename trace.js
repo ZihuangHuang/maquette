@@ -412,12 +412,43 @@ const Trace = (() => {
     return out;
   }
 
-  function plan(img, { ink = .5, thin = .5, metres = 16 } = {}) {
+  // Many plans draw a wall as two thin lines with nothing between. Find those strips so they can be filled.
+  // most is the widest gap that can still be a wall. Stairs and windows are three or more strips side by side, so they are left alone.
+  function hollow(mask, w, h, most) {
+    const n = w * h, add = new Uint8Array(n), strips = [];
+    for (const dir of [0, 1]) {      // 0: gaps along a row, so upright walls. 1: gaps down a column, so level walls.
+      const cand = new Uint8Array(n), lines = dir ? w : h, len = dir ? h : w, at = dir ? (i, r) => i * w + r : (i, r) => r * w + i;
+      for (let r = 0; r < lines; r++) for (let i = 0, last = -1; i < len; i++) if (mask[at(i, r)]) { const g = i - last - 1; if (last >= 0 && g >= 2 && g <= most) for (let k = last + 1; k < i; k++) cand[at(k, r)] = 1; last = i; }
+      const p = pieces(cand, w, h), box = p.list.map(() => [w, h, -1, -1]);
+      for (let i = 0; i < n; i++) if (p.id[i]) { const b = box[p.id[i]], x = i % w, y = (i / w) | 0; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+      const mine = []; for (let k = 1; k < p.list.length; k++) { const b = box[k], a = dir ? [b[0], b[2], b[1], b[3]] : [b[1], b[3], b[0], b[2]], long = a[1] - a[0] + 1, t = p.list[k].area / long; if (long < Math.max(8, t * 2.2) || a[3] - a[2] + 1 > t * 1.7 + 2) continue; mine.push({ k, p, a, long, t, side: 1 }); }
+      mine.sort((q, r) => q.a[2] - r.a[2]); const next = mine.map(q => mine.find(r => r !== q && r.a[2] > q.a[3] && r.a[2] - q.a[3] <= 5 && Math.min(q.a[1], r.a[1]) - Math.max(q.a[0], r.a[0]) > .7 * Math.max(q.long, r.long)));
+      const seen = new Set(); for (const q of mine) { if (seen.has(q)) continue; const run = []; for (let r = q; r && !seen.has(r); r = next[mine.indexOf(r)]) { seen.add(r); run.push(r); } for (const r of run) r.side = run.length; }
+      strips.push(...mine.filter(q => q.side < 3));
+    }
+    if (!strips.length) return null; const by = new Float64Array(most + 4); for (const s of strips) { const k = Math.round(s.t); by[k] += s.long; if (k) by[k - 1] += s.long * .6; by[k + 1] += s.long * .6; }
+    const usual = by.indexOf(Math.max(...by)), good = new Map(); for (const s of strips) if (s.t > usual * .27 && s.t < usual * 1.7) { if (!good.has(s.p)) good.set(s.p, new Set()); good.get(s.p).add(s.k); }
+    for (const [p, set] of good) for (let i = 0; i < n; i++) if (set.has(p.id[i])) add[i] = 1;
+    // Where walls meet there are no lines across, which leaves a small square open. It has filled wall on at least two sides.
+    const far = Math.ceil(usual * 1.9) + 2, look = (i, step, room) => { for (let k = 1, j = i + step; k <= Math.min(far, room); k++, j += step) { if (add[j] === 1) return 2; if (mask[j]) return 1; } return 0; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (mask[i] || add[i]) continue; const a = look(i, -1, x), b = a && look(i, 1, w - 1 - x), c = b && look(i, -w, y), d = c && look(i, w, h - 1 - y); if (d && (a === 2) + (b === 2) + (c === 2) + (d === 2) >= 2) add[i] = 3; }
+    // A small closed ring is a bed, a table or a sofa drawn with a double edge. A room that small is joined to other walls.
+    const p = pieces(add, w, h), box = p.list.map(() => [w, h, -1, -1]), out = new Set(), deep = distance(mask, w, h), full = Math.max(2.6, usual * .32); for (let i = 0; i < n; i++) if (p.id[i]) { const b = box[p.id[i]], x = i % w, y = (i / w) | 0; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+    for (let k = 1; k < p.list.length; k++) { const [x0, y0, x1, y1] = box[k], W = x1 - x0 + 3, H = y1 - y0 + 3; if (Math.max(W, H) > most * 7.2) continue;
+      // Standing alone, it must at least be straight and as thick as a wall, unless it meets something solid such as a column.
+      let meets = false; for (let y = Math.max(0, y0 - 4); y <= Math.min(h - 1, y1 + 4) && !meets; y++) for (let x = Math.max(0, x0 - 4); x <= Math.min(w - 1, x1 + 4); x++) if (deep[y * w + x] > full) { meets = true; break; }
+      if (!meets && (Math.min(W, H) - 2 > usual * 1.7 + 2 || Math.min(W, H) - 2 < usual * .72)) { out.add(k); continue; }
+      const open = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = x + x0 - 1, Y = y + y0 - 1; open[y * W + x] = X >= 0 && Y >= 0 && X < w && Y < h && p.id[Y * w + X] === k ? 0 : 1; } if (pieces(open, W, H).list.some((q, j) => j && !q.rim && q.area > W * H * .18)) out.add(k); }
+    if (out.size) for (let i = 0; i < n; i++) if (out.has(p.id[i])) add[i] = 0; return add;
+  }
+
+  function plan(img, { ink = .5, thin = .5, metres = 16, hollow: fill = false } = {}) {
     const { width: w, height: h } = img, n = w * h, lab = toLab(img), L = new Float32Array(n), hist = new Uint32Array(256);
     for (let i = 0; i < n; i++) { L[i] = img.data[i * 4 + 3] < 128 ? 1 : lab[i * 3]; hist[Math.min(255, Math.max(0, (L[i] * 255) | 0))]++; }
     const pct = p => { let s = 0; for (let i = 0; i < 256; i++) { s += hist[i]; if (s >= n * p) return i / 255; } return 1; };
     const hi = pct(.75), lo = Math.min(pct(.01), hi - .2), c = new Float32Array(n), mask = new Uint8Array(n);
     for (let i = 0; i < n; i++) { c[i] = Math.min(1, Math.max(0, (hi - L[i]) / (hi - lo))); mask[i] = c[i] > .25 + ink * .5 ? 1 : 0; }
+    let faint = null; if (fill) { const thinner = faint = new Uint8Array(n); for (let i = 0; i < n; i++) thinner[i] = c[i] > .06 + ink * .26 ? 1 : 0; const add = hollow(thinner, w, h, Math.round(Math.max(6, Math.min(26, .42 * w / metres)))); if (add) for (let i = 0; i < n; i++) if (add[i]) { mask[i] = 1; c[i] = 1; } }
     const D = distance(mask, w, h), peaks = [];
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = D[i]; if (d > 1 && d >= D[i - 1] && d >= D[i + 1] && d >= D[i - w] && d >= D[i + w]) peaks.push(d); }
     peaks.sort((a, b) => a - b);
@@ -430,11 +461,12 @@ const Trace = (() => {
     const f = soften(coverage(walls, w, h, i => c[i]), w, h, 1);
     // openings: a gap in a wall that carries on along the same line. If ink runs along the gap it is glass.
     const mpp = metres / w, reach = 5 / mpp, thick = wall * 2, barrier = Uint8Array.from(walls), gaps = [];
-    const scan = (len, lines, at, dir) => { for (let r = 0; r < lines; r++) { let a0 = -1, a1 = -1, i = 0; while (i < len) { while (i < len && !walls[at(i, r)]) i++; if (i >= len) break; const b0 = i; while (i < len && walls[at(i, r)]) i++; const b1 = i; if (a1 > 0 && b0 - a1 > thick * .7 && b0 - a1 < reach && Math.max(a1 - a0, b1 - b0) > thick * 1.9) { let on = 0; for (let k = a1; k < b0; k++) { barrier[at(k, r)] = 1; on += mask[at(k, r)]; } gaps.push({ dir, r, a: a1, b: b0, ink: on / (b0 - a1) > .72 }); } a0 = b0; a1 = b1; } } };
+    const scan = (len, lines, at, dir) => { for (let r = 0; r < lines; r++) { let a0 = -1, a1 = -1, i = 0; while (i < len) { while (i < len && !walls[at(i, r)]) i++; if (i >= len) break; const b0 = i; while (i < len && walls[at(i, r)]) i++; const b1 = i; if (a1 > 0 && b0 - a1 > thick * .7 && b0 - a1 < reach && Math.max(a1 - a0, b1 - b0) > thick * 1.9) { let on = 0, pale = 0; for (let k = a1; k < b0; k++) { barrier[at(k, r)] = 1; on += mask[at(k, r)]; if (faint) pale += faint[at(k, r)]; } gaps.push({ dir, r, a: a1, b: b0, ink: on / (b0 - a1) > .72, pale: pale / (b0 - a1) > .72 }); } a0 = b0; a1 = b1; } } };
     scan(w, h, (i, r) => r * w + i, 'h'); scan(h, w, (i, r) => i * w + r, 'v');
     const panes = [];
-    for (const g of gaps) { let p = panes.find(p => p.dir === g.dir && Math.abs(p.a - g.a) < 5 && Math.abs(p.b - g.b) < 5 && g.r - p.r1 <= 2); if (!p) panes.push(p = { dir: g.dir, a: g.a, b: g.b, r0: g.r, r1: g.r, n: 0, ink: 0 }); p.r1 = g.r; p.n++; if (g.ink) p.ink++; }
-    const glass = panes.filter(p => p.ink && p.n > thick * .4).map(p => { const m = (p.r0 + p.r1) / 2, t = Math.max(1.2, .035 / mpp), a = p.a - .6, b = p.b - .4; return p.dir === 'h' ? [[a, m - t], [b, m - t], [b, m + t], [a, m + t]] : [[m - t, a], [m + t, a], [m + t, b], [m - t, b]]; });
+    for (const g of gaps) { let p = panes.find(p => p.dir === g.dir && Math.abs(p.a - g.a) < 5 && Math.abs(p.b - g.b) < 5 && g.r - p.r1 <= 2); if (!p) panes.push(p = { dir: g.dir, a: g.a, b: g.b, r0: g.r, r1: g.r, n: 0, ink: 0, pale: 0, lines: 0 }); p.r1 = g.r; p.n++; if (g.ink) p.ink++; if (g.pale) { p.pale++; if (!p.on) p.lines++; } p.on = g.pale; }
+    const glass = panes.filter(p => (p.ink || p.lines > 1 || p.pale > 2) && p.n > thick * .4)      // a window is several fine lines, a single one is only an axis
+      .map(p => { const m = (p.r0 + p.r1) / 2, t = Math.max(1.2, .035 / mpp), a = p.a - .6, b = p.b - .4; return p.dir === 'h' ? [[a, m - t], [b, m - t], [b, m + t], [a, m + t]] : [[m - t, a], [m + t, a], [m + t, b], [m - t, b]]; });
     // rooms: open space more than half a doorway from any wall, grown back out to the walls
     const free = new Uint8Array(n), shut = new Uint8Array(n); for (let i = 0; i < n; i++) { free[i] = walls[i] ? 0 : 1; shut[i] = barrier[i] ? 0 : 1; }
     const F = distance(shut, w, h), door = .42 / mpp, seed = new Uint8Array(n); for (let i = 0; i < n; i++) seed[i] = F[i] > door ? 1 : 0;

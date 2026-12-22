@@ -39,7 +39,7 @@
     box.textContent = zh ? cn : en; if (again) { var b = document.createElement('button'); b.type = 'button'; b.textContent = zh ? '再试一次' : 'Try again'; b.style.cssText = 'display:block;width:100%;margin-top:12px;min-height:46px;border-radius:12px;background:#c22a63;color:#fff;font-weight:600'; b.onclick = function () { set(0); location.reload(); }; box.appendChild(b); }
   }
   addEventListener('error', function (e) {
-    if (lost || !e.target || e.target.tagName !== 'SCRIPT') return; lost = true; var n = get();
+    if (lost || self.maquetteUp || !e.target || e.target.tagName !== 'SCRIPT') return; lost = true; var n = get();
     if (n < 3) { set(n + 1); tell('The connection dropped. Trying again…', '网络不太稳定，正在重试…'); setTimeout(function () { location.reload(); }, 1200 + n * 1500); } else tell('Maquette could not load. Check the connection, or switch between Wi-Fi and mobile data.', '页面没有加载成功。请检查网络，或在 Wi-Fi 和手机流量之间切换。', true);
   }, true);
   addEventListener('load', function () { setTimeout(function () { if (lost) return; if (self.maquetteUp) set(0); else tell('This browser is too old for Maquette. Open the link in an up-to-date Chrome, Edge or Safari.', '这个浏览器版本太旧，打不开 Maquette。请用新版的 Chrome、Edge 或 Safari 打开链接。', true); }, 400); });
@@ -56,6 +56,7 @@
 <script src="engine.js"></script>
 <script src="viewer.js"></script>
 <script src="pad.js"></script>
+<script src="plans.js"></script>
 <script src="samples.js"></script>
 <script src="studio.js"></script>
 </body>

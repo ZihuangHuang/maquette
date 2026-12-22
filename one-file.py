@@ -8,5 +8,7 @@ page = page.replace('<link rel="stylesheet" href="style.css">', '<style data-fil
 page = page.replace('<link rel="manifest" href="manifest.json">', '').replace('<script src="logo.js"></script>\n', '')
 page = page.replace('icons/icon-180.png', data('icons/icon-180.png', 'image/png')).replace('icons/icon-192.png', data('icons/icon-192.png', 'image/png'))
 page = re.sub(r'<script src="([^"]+)"></script>', lambda m: f'<script data-file="{m[1]}">\n' + re.sub(r'</(script)', r'<\\/\1', text(m[1]), flags=re.I) + '\n</script>', page)
+asleep = ''.join(f'<script type="text/plain" data-file="{p}">\n' + re.sub(r'</(script)', r'<\\/\1', text(p), flags=re.I) + '\n</script>\n' for p in ('vendor/pdf-4.7.76.js', 'vendor/pdf-letters-4.7.76.js'))
+page = page.replace('<script data-file="compat.js">', asleep + '<script data-file="compat.js">')        # the PDF reader waits here until a PDF is opened
 assert not re.search(r'<script src=|href="style\.css"', page), 'a part was left out'
 open(out, 'w', encoding='utf-8').write(page); print(out, round(os.path.getsize(out) / 1e6, 2), 'MB')

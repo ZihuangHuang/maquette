@@ -2,7 +2,15 @@
    panel colours itself where the browser cannot mix them. On a current browser it does nothing.
    Written in plain older JavaScript on purpose. */
 (function () {
-  if (!self.structuredClone) self.structuredClone = function (v) { return v === undefined ? v : JSON.parse(JSON.stringify(v)); };
+  if (!self.structuredClone) self.structuredClone = function (v) {        // copies binary data too, which the PDF reader relies on
+    var seen = new Map(), copy = function (o) {
+      if (o === null || typeof o !== 'object') return o; if (seen.has(o)) return seen.get(o); var r, k = Object.prototype.toString.call(o).slice(8, -1);
+      if (k === 'ArrayBuffer') r = o.slice(0); else if (ArrayBuffer.isView(o)) { var b = o.buffer.slice(o.byteOffset, o.byteOffset + o.byteLength); r = k === 'DataView' ? new DataView(b) : new o.constructor(b); } else if (k === 'Date') r = new Date(+o); else if (k === 'RegExp') r = new RegExp(o.source, o.flags); else if (o instanceof Error) { r = new Error(o.message); r.name = o.name; } else if (k === 'Blob' || k === 'File' || k === 'ImageBitmap' || k === 'ImageData') r = o;
+      if (r) { seen.set(o, r); return r; }
+      if (k === 'Map') { r = new Map(); seen.set(o, r); o.forEach(function (x, y) { r.set(copy(y), copy(x)); }); return r; } if (k === 'Set') { r = new Set(); seen.set(o, r); o.forEach(function (x) { r.add(copy(x)); }); return r; }
+      r = Array.isArray(o) ? new Array(o.length) : {}; seen.set(o, r); Object.keys(o).forEach(function (q) { r[q] = copy(o[q]); }); return r;
+    }; return copy(v);
+  };
   if (!Object.hasOwn) Object.hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   [Array, String].forEach(function (T) { if (!T.prototype.at) Object.defineProperty(T.prototype, 'at', { value: function (n) { n = Math.trunc(n) || 0; return this[n < 0 ? this.length + n : n]; }, writable: true, configurable: true }); });
   var can = function (v) { return !!(self.CSS && CSS.supports && CSS.supports('color', v)); };

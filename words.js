@@ -34,7 +34,11 @@ const Words = (() => {
     'Read as flat artwork in {n} colours, so it became stacked sheets.': '识别为 {n} 种颜色的平面图案，已做成层叠板片。',
     'That file type cannot be read. Use PNG, JPG, SVG or PDF.': '无法读取这种文件。请使用 PNG、JPG、SVG 或 PDF。',
     'That picture is empty. Check that its layers are visible, then export it again.': '这张图片是空白的。请确认图层可见，再重新导出。',
-    'That file could not be opened. Export it again as PNG and add that.': '这个文件打不开。请重新导出为 PNG，再添加一次。',
+    'This browser is not allowed to read that file where it is. Files inside WeChat are often like this. Save a copy to your desktop or downloads, then open the copy.': '浏览器没有权限读取这个位置的文件，微信里的文件常会这样。请先另存到桌面或“下载”文件夹，再打开那一份。',
+    'That PDF has a password. Save a copy without one, then open the copy.': '这个 PDF 有密码。请先另存一份不带密码的，再打开那一份。', 'That file is damaged or did not finish downloading. Get it again, then open the new copy.': '这个文件已损坏，或者没有下载完。请重新获取，再打开新的那一份。',
+    'The PDF reader did not load. Check the connection and try again.': 'PDF 阅读组件没有加载成功。请检查网络后重试。', 'That page could not be drawn. Choose another page, or export it as PNG.': '这一页画不出来。请换一页，或导出为 PNG。', 'That picture could not be read. Export it again as PNG or JPG.': '这张图片读不出来。请重新导出为 PNG 或 JPG。',
+    'That file opened, but no model could be made from it. Try a simpler page or picture. ({why})': '文件已打开，但没能做成模型。请换一张更简单的页面或图片。（{why}）', 'Maquette cannot read CAD files. Export the drawing as a PDF and add that.': 'Maquette 读不了 CAD 文件。请把图纸导出为 PDF，再添加进来。',
+    'Fill walls drawn as two lines': '填实双线墙', 'Which page?': '选哪一页？', 'Page {n}': '第 {n} 页', 'Choose another page': '换一页', 'Show the whole sheet': '显示整张图纸', 'Trim to the plan': '只留平面图', 'The drawing says 1:{by}, so this is {n} m wide. You can change that under Build.': '图上标着 1:{by}，所以宽度是 {n} 米。可在“搭建”里修改。',
     'That picture could not be opened. Try taking it again.': '这张照片打不开，请重新拍一张。',
 
     // Build
