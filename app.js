@@ -94,6 +94,8 @@ const App = (() => {
     // twice begun and never finished: something lighter this time
     const sees = Studio.checkCamera().catch(() => false); let p = kept() || example(Homes[0]); if (Home.tries(p) > 1 && !p.sample) p = example(Homes[0]); if (Home.tries(p) > 1) { Home.trying(); await plain(); return; } await house(p); if (await sees && Studio.justAllowed() && at === 'house') brief('The camera is ready. Open the menu and press Live camera.');
   }
+  // Claude's app lays a button of its own over the bottom right corner, unless it leaves that button to the page
+  if (self.claude?.use) { const low = v => document.documentElement.classList.toggle('in-claude', v); low(true); Promise.resolve(self.claude.use('ui')).then(ui => ui?.comment({ change: s => low(!s) })).catch(() => {}); }
   const hot = self.claude?.hot; setTimeout(() => { hot?.ready ? hot.ready(start) : start(hot?.data ?? {}); self.maquetteReady?.(); });
   return { house, studio, take, rebuild, back, menu, get at() { return at; } };
 })();
