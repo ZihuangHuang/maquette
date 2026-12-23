@@ -2,6 +2,10 @@
    A sentence that is missing from this list simply stays in English. */
 const Words = (() => {
   const ZH = {
+    // changing finishes and furniture, comparing two versions
+    'Change': '更换', 'Change anything': '想换哪里？', 'Tap a wall, a floor or a piece of furniture. Or start with the whole house:': '点一下墙、地面或任意一件家具。也可以先从整栋房子开始：', 'That part stays as it is. Try a wall, the floor, the façade or a piece of furniture.': '这里不能更换。请点墙、地面、外墙或家具试试。',
+    'How far': '应用范围', 'Whole house': '整栋房子', 'This room': '这个房间', 'This piece': '这一件', 'These': '这一组', 'Your changes': '你的改动', 'Start over': '全部还原', 'Back': '返回', 'As designed': '原设计', 'Remove': '移除', 'Removed': '已移除', 'Put it back': '放回去',
+    'Compare': '对比', 'Compare with': '和哪个对比', 'Version {n}': '版本 {n}', 'Yours': '你的版本', 'Getting “{name}” ready…': '正在准备“{name}”…', 'Use this one': '用这个', 'Where one version ends and the other begins': '两个版本的分界线', 'Back to your version…': '正在回到你的版本…',
     // the house
     'Maquette was not allowed to read that file in this window. Drag it from Finder onto the window instead, or copy it in Finder and press Command-V here. If that is refused too, use the browser version.': '这个窗口没有权限读取该文件。请把它从“访达”拖到窗口里，或在“访达”中复制后在这里按 Command-V。如果仍然不行，请用浏览器版打开。',
     'Open the browser version': '打开浏览器版', 'Reason given: {why}': '系统给出的原因：{why}',
