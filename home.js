@@ -65,7 +65,9 @@ const Home = (() => {
     else if (calm() || mode === 'walk') fade(() => { place(); if (mode === 'walk' && me) { S.inside(me.room = roomAt(me)); } say('', 0); }); else sharp(1), tween('grow', .5, t => { grow(mix(top, low, ease(t))); S.shade = true; }, () => { place(); grow(low); say('', 0); tween('grow', 1.5, t => { grow(mix(low, top, ease(t))); S.shade = true; }, () => { sharp(0); grow(999); S.shade = true; }); });
     chrome();
   }
-  let lit = 0, lit0 = false; const mirror = (h = H) => { const w = h.garden?.water?.[0], q = w ? House.boxOf(w.ring) : null, b = h.box; S.outside(V(q ? (q[0] + q[2]) / 2 : (b[0] + b[3]) / 2, h.F[0].z + 1.3, q ? (q[1] + q[3]) / 2 : b[5] + 2.5)); };
+  let lit = 0, lit0 = false; const mirror = (h = H) => { const w = h.garden?.water?.[0], q = w ? House.boxOf(w.ring) : null, b = h.box; S.outside(V(q ? (q[0] + q[2]) / 2 : (b[0] + b[3]) / 2, h.F[0].z + 1.3, q ? (q[1] + q[3]) / 2 : b[5] + 2.5), court(h)); };
+  // the largest courtyard, and a clear place to stand in it, for what its windows reflect
+  const court = h => { const y = h.F[0].rooms.filter(r => r.yard).sort((a, b) => b.m2 - a.m2)[0]; if (!y) return null; const ring = y.p[0], b = House.boxOf(ring), m = (h.garden?.yards || []).filter(m => House.inside(m.c, ring))[0]; let best = -1, at = null; for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const p = [b[0] + (b[2] - b[0]) * i / 12, b[1] + (b[3] - b[1]) * j / 12]; if (!House.inside(p, ring)) continue; const d = Math.min(House.toRing(p, ring), m ? House.len(p, m.c) - m.r * .6 : 9); if (d > best) { best = d; at = p; } } if (!at) return null; const far = ring.reduce((s, p) => Math.max(s, House.len(p, at)), 0) * .78; return { p: V(at[0], h.F[0].z + 1.5, at[1]), r2: far * far, c: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], ring }; };
 
   // The drawing itself comes first: its own lines on a white sheet, while the house is being worked out. Then the walls rise out of it.
   // The first time a house is shown, a day goes by in a few seconds, until the lamps come on in one room after another.
