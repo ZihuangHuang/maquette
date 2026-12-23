@@ -82,7 +82,8 @@ const Skin = (() => {
     else if (k == 4) { float R = length(q*vec2(1, 1.1)), th = atan(q.y*1.1, q.x), m = clamp(floor(th/.105 + .5), -11., 11.), r = fract(sin(m*91.7)*437.5), l = .72 + .28*r; d = R*abs(sin(clamp(th - m*.105 + (r - .5)*.03, -1.5, 1.5))) - .0105*(1. - .6*R); d = max(d, R - l); tilt = m*.06; id = r; }
     else if (k == 5) { float R = length(q*vec2(1, .8)), th = atan(q.y*.8, q.x), m = clamp(floor(th/.3 + .5), -1., 1.), r = fract(sin((m + 3.)*51.3)*437.5), l = .7 + .3*r, u = clamp(R/l, 0., 1.); d = R*abs(sin(clamp(th - m*.3, -1.5, 1.5))) - .052*(1. - u)*sqrt(u)*2.6; d = max(d, R - l); tilt = m*.5; id = r; }
     else { vec2 g = vec2(q.x, q.y + .5)*5., c = floor(g); d = 1.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 h = c + vec2(x, y); if (h.x < 0. || h.y < 0. || h.x > 4. || h.y > 4.) continue; float r = fract(sin(dot(h, vec2(127.1, 311.7)))*43758.5453), a = r*6.28; vec2 e = (g - h - .5 - (vec2(r, fract(r*17.)) - .5)*.7)*mat2(cos(a), sin(a), -sin(a), cos(a)); float z = (length(e*vec2(1, 1.8)) - .62)*.2; if (z < d) { d = z; id = r; tilt = (r - .5)*1.4; } } }
-    return vec4(clamp(.5 - d/px, 0., 1.), tilt, id, 0.); }`;
+    // once single leaves are smaller than a pixel the spray closes up into a soft tuft, as foliage does from afar
+    float cv = clamp(.5 - d/px, 0., 1.), m = 1. - smoothstep(.55, .95, length((q - vec2(.5, 0.))*vec2(2., 2.1)) + (abs(id) - .5)*.5); return vec4(max(cv, m*smoothstep(.015, .08, px)*(k == 6 ? .94 : .7)), tilt, id, 0.); }`;
 
   // ---------- the sky, the haze and the hills far away ----------
   const SKY = `
