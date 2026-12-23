@@ -2,6 +2,10 @@
    A sentence that is missing from this list simply stays in English. */
 const Words = (() => {
   const ZH = {
+    // when a device stops the graphics
+    'The picture was cut off. Building the house again…': '画面中断了，正在重新建房…', 'This device has switched its 3D graphics off': '这台设备关闭了三维画面', 'Try again': '再试一次', 'If you ask for help, send this line: {code}': '需要帮助时，请附上这一行：{code}',
+    'Close WeChat completely: swipe up from the bottom of the screen, pause, then flick WeChat away.': '完全关闭微信：从屏幕底部上滑并停住，再把微信划走。', 'Open the link to Maquette again.': '重新打开 Maquette 的链接。', 'If it happens again, press ··· at the top right and open the page in your browser.': '如果还是这样，点右上角“···”，选择在浏览器中打开。',
+    'Close this browser completely, then open Maquette again.': '完全关闭浏览器，再重新打开 Maquette。', 'If it happens again, restart the device.': '如果还是这样，请重启设备。',
     // changing finishes and furniture, comparing two versions
     'Change': '更换', 'Change anything': '想换哪里？', 'Tap a wall, a floor or a piece of furniture. Or start with the whole house:': '点一下墙、地面或任意一件家具。也可以先从整栋房子开始：', 'That part stays as it is. Try a wall, the floor, the façade or a piece of furniture.': '这里不能更换。请点墙、地面、外墙或家具试试。',
     'How far': '应用范围', 'Whole house': '整栋房子', 'This room': '这个房间', 'This piece': '这一件', 'These': '这一组', 'Your changes': '你的改动', 'Start over': '全部还原', 'Back': '返回', 'As designed': '原设计', 'Remove': '移除', 'Removed': '已移除', 'Put it back': '放回去',
