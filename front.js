@@ -14,9 +14,9 @@ const Front = (() => {
   const wants = (d, F) => !d.site && !d.art && !F.some(f => f.terr.length);
   // which side the way in is on, which side opens to the garden, and the stretch of it that people sit along
   function seat(F0, b) {
-    const w = b[2] - b[0], h = b[3] - b[1], C = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], front = F0.doors.filter(q => q.ext).sort((a, q) => q.leaves.length - a.leaves.length)[0], size = q => hyp(q.g[0] - q.g[2], q.g[1] - q.g[3]);
+    const w = b[2] - b[0], h = b[3] - b[1], C = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], front = F0.doors.filter(q => q.ext && !q.court).sort((a, q) => q.leaves.length - a.leaves.length)[0], size = q => hyp(q.g[0] - q.g[2], q.g[1] - q.g[3]);
     const face = q => { const m = [(q.g[0] + q.g[2]) / 2, (q.g[1] + q.g[3]) / 2], D = [Math.abs(m[1] - b[1]), Math.abs(m[0] - b[2]), Math.abs(m[1] - b[3]), Math.abs(m[0] - b[0])]; return { m, s: D.indexOf(Math.min(...D)), l: size(q) }; }, f = front ? face(front) : { m: [C[0], b[3]], s: 2 };
-    const gar = F0.wins.find(q => q.k === 'garage' || q.k === 'slide' && q.rooms.some(i => i >= 0 && F0.rooms[i].kinds.includes('garage'))), ext = F0.wins.filter(q => q.ext && q !== gar).map(q => ({ ...face(q), k: q.k })).sort((a, q) => q.l - a.l), best = ext.find(q => q.k === 'slide') || ext[0];
+    const gar = F0.wins.find(q => q.k === 'garage' || q.k === 'slide' && q.rooms.some(i => i >= 0 && F0.rooms[i].kinds.includes('garage'))), ext = F0.wins.filter(q => q.ext && !q.court && q !== gar).map(q => ({ ...face(q), k: q.k })).sort((a, q) => q.l - a.l), best = ext.find(q => q.k === 'slide') || ext[0];
     // the garden lies where most of the glass is, unless that is where people come in
     const glass = s => ext.filter(q => q.s === s).reduce((t, q) => t + q.l * (q.k === 'slide' ? 1.4 : 1), 0), other = [0, 1, 2, 3].filter(s => s !== f.s).sort((a, q) => glass(q) - glass(a) || (q === (f.s + 2) % 4) - (a === (f.s + 2) % 4))[0], open = best && best.s !== f.s ? best.s : glass(other) ? other : (f.s + 2) % 4;
     const hor = open % 2 === 0, m = ext.find(q => q.s === open)?.m || C, L = Math.min(hor ? w : h, 8.5), c = clamp(hor ? m[0] : m[1], (hor ? b[0] : b[1]) + L / 2, (hor ? b[2] : b[3]) - L / 2);
