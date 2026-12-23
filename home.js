@@ -85,7 +85,7 @@ const Home = (() => {
 
   // The drawing itself comes first: its own lines on a white sheet, while the house is being worked out. Then the walls rise out of it.
   // The first time a house is shown, a day goes by in a few seconds, until the lamps come on in one room after another.
-  const wayIn = ms => setTimeout(() => { if (mode === 'out' && H && !sheet && !Swap.on && !Versus.on && !tour && ui.msg.hidden) Roam.tip('in', 'Drag to turn the house. Press a window to step inside.'); }, ms);
+  const wayIn = ms => setTimeout(() => { if (mode === 'out' && H && !sheet && !Swap.on && !Versus.on && !tour && !noted && ui.msg.hidden) Roam.tip('in', 'Drag to turn the house. Press a window to step inside.'); }, ms);
   function dusk() {
     if (!P || P.set || P.seen || mode !== 'out' || !shown || plan) return; const a = P.hour, b = 18.85, U = S.U, end = () => { U.uLampT.value = 1; P.hour = b; P.seen = true; S.setHour(b); S.stale = true; clockText(); if (L?.ready) L.start('sun'); keep(); wake(); wayIn(700); }; if (calm()) { fade(end); return; }
     tween('day', 8.5, t => { const k = clamp(t / .7), h = mix(a, b, k * k * (3 - 2 * k)); P.hour = h; S.setHour(h); clockText(); const d = S.day.el; if (d < 7) { U.uLampOn.value = 1; U.uLampT.value = clamp((t - .56) / .4); } else U.uLampT.value = 1; }, end);
@@ -281,7 +281,7 @@ const Home = (() => {
   const say = (t, busy) => { if (!ui) return; ui.msg.hidden = !t; ui.msg.textContent = typeof t === 'function' ? t() : t ? tr(t) : ''; ui.msg.classList.toggle('busy', !!busy); };
   // A short note about the drawing that was just read, with what is a guess in it. n: { t and d give the texts, b: [[button, what it does]] }
   let noted = null; const note = n => { noted = n; chrome(); };
-  const notes = () => { const n = noted, off = !n || mode !== 'out' || !!sheet || !H || Swap.on || !!plan; ui.note.hidden = off; if (!off) ui.note.replaceChildren(el('div', {}, el('b', { text: n.t() }), el('p', { text: n.d() })), el('div', {}, ...n.b.map(([t, f], i) => el('button', { type: 'button', class: i ? 'btn' : 'btn main', text: tr(t), onclick: () => { note(null); f?.(); } })))); };
+  const notes = () => { const n = noted, off = !n || mode !== 'out' || !!sheet || !H || Swap.on || !!plan; ui.note.hidden = off; if (!off) ui.note.replaceChildren(el('div', {}, el('b', { text: n.t() }), el('p', { text: n.d() })), el('div', {}, ...n.b.map(([t, f], i) => el('button', { type: 'button', class: i ? 'btn' : 'btn main', text: tr(t), onclick: () => { note(null); if (f) f(); else wayIn(900); } })))); };
   // Every button: its name, a shorter one for narrow screens, and what it does. The guide in the menu is made from the same list
   const TOOLS = {
     out: ['Outside', '', 'The whole house. Drag to turn it, pinch or scroll to come closer.'], floors: ['Floors', '', 'Lifts the floors apart. Press a floor to look down into it.'], walk: ['Walk', '', 'Puts you inside, at eye height. Press the floor to walk there.'], tour: ['Tour', '', 'Shows you round, room by room. Nothing to press.'],

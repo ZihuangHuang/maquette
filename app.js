@@ -41,7 +41,7 @@ const App = (() => {
 
   const CAD = /\.(dwg|dxf|dwf|skp|3dm|rvt|ifc)$/i, PIC = /\.(png|jpe?g|webp|gif|svg|avif|bmp|hei[cf])$/i;
   async function take(file, photo) {
-    if (!file || Studio.going && Studio.busy) return; const my = ++turn, name = file.name || tr('Pasted design'), type = file.type, pdf = type === 'application/pdf' || /\.pdf$/i.test(name), svg = type === 'image/svg+xml' || /\.svg$/i.test(name), title = photo || !file.name ? tr('My house') : Studio.pretty(name), live = () => my === turn;
+    if (!file || Studio.going && Studio.busy) return; const my = ++turn, name = file.name || tr('Pasted design'), type = file.type, pdf = type === 'application/pdf' || /\.pdf$/i.test(name), svg = type === 'image/svg+xml' || /\.svg$/i.test(name), title = photo || !file.name || Studio.auto(name) ? tr('My house') : Studio.pretty(name), live = () => my === turn;
     if (CAD.test(name)) return trouble('Maquette cannot read CAD files. Export the drawing as a PDF and add that.'); if (!pdf && !/^image\//.test(type) && !PIC.test(name)) return trouble('That file type cannot be read. Use PNG, JPG, SVG or PDF.'); if (at === 'studio' && Studio.stage) Studio.stage.asleep = true; reading(true); let B = null;
     try {
       let r, pic = ''; if (pdf) { B = await Plans.open(file); if (!live()) return; r = await Reader.pdf(B, k => live() && tell(k), c => live() && show(c)); if (r && r.sure === false) r = null; } else {
