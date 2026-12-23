@@ -183,11 +183,11 @@ const Home = (() => {
   }
   // How finely the moving picture is drawn follows how fast this device can draw it. The middle gap of a run of pictures counts, so that
   // one hitch does not; a sharpness that proved too much is left alone for a while, not for good.
-  const beat = { gaps: [], top: 9, good: 0, full: false };
+  const beat = { gaps: [], top: 9, good: 0, rough: 0, full: false };
   function pace(gap, t) {
-    if (gap > 160 || gap < 2 || filming || shooting || two || cover || tw.some(q => q.name === 'grow')) { beat.gaps.length = 0; return; } beat.gaps.push(gap); if (beat.gaps.length < 21) return; const base = S.small ? 1.1 : 1.3, ms = beat.gaps.sort((a, b) => a - b)[10], late = beat.gaps[16], full = !!(gen || L?.jobs.length); beat.gaps.length = 0; S.ms = ms; if (beat.full && !full) { beat.top = 9; beat.good = 0; if (S.quick < base) S.tempo(base); beat.full = false; return; } beat.full = full; const q = S.quick || base; // light being worked out slows everything for a while: that says nothing about what comes after
-    if (ms > (full ? 46 : 27) || !full && late > 31 && ms > 18) { beat.good = 0; if (q > .7) { if (!full) beat.top = q; S.tempo(Math.max(.7, q * (ms > 45 ? .72 : .88))); } }
-    else if (ms < 19.5 && !full && ++beat.good >= 2) { beat.top *= 1.012; const to = Math.min(q * 1.1, beat.top * .95, S.small ? 1.7 : 1.8, S.dpr); if (to > q * 1.02) { beat.good = 0; S.tempo(to); } }
+    if (gap > 160 || gap < 2 || filming || shooting || two || cover || tw.some(q => q.name === 'grow')) { beat.gaps.length = 0; return; } beat.gaps.push(gap); if (beat.gaps.length < 21) return; const base = S.small ? 1.1 : 1.3, ms = beat.gaps.sort((a, b) => a - b)[10], late = beat.gaps[18], full = !!(gen || L?.jobs.length); beat.gaps.length = 0; S.ms = ms; if (beat.full && !full) { beat.top = 9; beat.good = 0; if (S.quick < base) S.tempo(base); beat.full = false; return; } beat.full = full; const q = S.quick || base; // light being worked out slows everything for a while: that says nothing about what comes after
+    if (ms > (full ? 46 : 27) || !full && late > 28 && ++beat.rough >= 2) { beat.good = beat.rough = 0; if (q > .7) { if (!full) beat.top = q; S.tempo(Math.max(.7, q * (ms > 45 ? .72 : ms > 27 ? .88 : .93))); } }
+    else if (late <= 28 && ms < 19.5 && !full && (beat.rough = 0, ++beat.good >= 2)) { beat.top *= 1.012; const to = Math.min(q * 1.1, beat.top * .95, S.small ? 1.7 : 1.8, S.dpr); if (to > q * 1.02) { beat.good = 0; S.tempo(to); } }
   }
   function progress() { const p = gen ? 0 : L ? L.progress : 0; lit = L?.ready && !L.jobs.length ? 1 : p; ui.light.hidden = lit === 1 || !S.U.uBaked.value; ui.light.style.setProperty('--p', p); if (S.U.uBaked.value && !live) { live = true; } }
 
