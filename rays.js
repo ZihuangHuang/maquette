@@ -58,11 +58,8 @@ const Rays = (() => {
   const AGAIN = `uniform sampler2D tA, tB, bKin; uniform float uWide; uniform int uRows; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o1;
   void main(){ ivec2 t = ivec2(gl_FragCoord.xy); vec4 Nn = texelFetch(gN, t, 0), P = texelFetch(gP, t, 0), a = texelFetch(tA, t, 0), b = texelFetch(tB, t, 0); if (Nn.w < .5) { o = a; o1 = b; return; } vec3 N = normalize(Nn.xyz); ivec2 S = textureSize(gP, 0); float w = 1.; a *= a; b *= b; if (t.y < uRows) { int k = (t.y*2048 + t.x)*2; for (int i = 0; i < 8; i++) { ivec2 e = ivec2((k + (i >> 2)) & 2047, (k + (i >> 2)) >> 11); float q = texelFetch(bKin, e, 0)[i & 3]; if (q < 0.) break; ivec2 c = ivec2(int(q) & 2047, int(q) >> 11); vec4 n = texelFetch(gN, c, 0); float g = smoothstep(.35, .95, dot(n.xyz, N))*.8; vec4 u = texelFetch(tA, c, 0), v = texelFetch(tB, c, 0); a += u*u*g; b += v*v*g; w += g; } o = sqrt(a/w); o1 = sqrt(b/w); return; } if (uWide < 1.) { o = sqrt(a); o1 = sqrt(b); return; } float cell = max(length(texelFetch(gP, t + ivec2(texelFetch(gN, t + ivec2(1, 0), 0).w > .5 ? 1 : -1, 0), 0).xyz - P.xyz), length(texelFetch(gP, t + ivec2(0, texelFetch(gN, t + ivec2(0, 1), 0).w > .5 ? 1 : -1), 0).xyz - P.xyz)); cell = clamp(cell, .02, 1.2); for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { if (x == 0 && y == 0) continue; ivec2 q = t + ivec2(vec2(x, y)*uWide); if (q.x < 0 || q.y < uRows || q.x >= S.x || q.y >= S.y) continue; vec4 n = texelFetch(gN, q, 0); if (abs(n.w - Nn.w) > .5 || dot(n.xyz, N) < .9) continue; vec3 d = texelFetch(gP, q, 0).xyz - P.xyz; float far = cell*uWide*3.4; if (abs(dot(d, N)) > .02 || dot(d, d) > far*far) continue; float k = uWide > 1.5 ? exp(-float(x*x + y*y)*.3) : (x == 0 ? 1. : abs(x) == 1 ? .5 : 0.)*(y == 0 ? 1. : abs(y) == 1 ? .5 : 0.); if (k <= 0.) continue; vec4 c = texelFetch(tA, q, 0), e = texelFetch(tB, q, 0); a += c*c*k; b += e*e*k; w += k; } o = sqrt(a/w); o1 = sqrt(b/w); }`;
   const SMOOTH = `uniform sampler2D aA, aB, aC, dLamp; uniform float uWide; uniform int uRows;
-  ${'#'}ifdef SUNNY
-  layout(location = 0) out vec4 o;
-  ${'#'}else
+  // both outputs are always written: a browser refuses to draw into a pair of pictures when only one is
   layout(location = 0) out vec4 o; layout(location = 1) out vec4 o1;
-  ${'#'}endif
   void main(){ ivec2 t = ivec2(gl_FragCoord.xy); vec4 Nn = texelFetch(gN, t, 0), P = texelFetch(gP, t, 0); bool ok = Nn.w > .5; float cell = ok ? clamp(max(length(texelFetch(gP, t + ivec2(texelFetch(gN, t + ivec2(1, 0), 0).w > .5 ? 1 : -1, 0), 0).xyz - P.xyz), length(texelFetch(gP, t + ivec2(0, texelFetch(gN, t + ivec2(0, 1), 0).w > .5 ? 1 : -1), 0).xyz - P.xyz)), .02, 1.2) : 1.; if (t.y < uRows) cell = .02; vec4 a = vec4(0), b = vec4(0); float w = 0.; vec3 N = normalize(Nn.xyz + 1e-9); int R = ok ? 2 : 2; float step_ = ok ? uWide : 1.; if (t.y < uRows) step_ = 1.; ivec2 S = textureSize(gP, 0);
     for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) { ivec2 q = t + ivec2(vec2(x, y)*step_); if (q.x < 0 || q.y < 0 || q.x >= S.x || q.y >= S.y || (q.y < uRows) != (t.y < uRows)) continue; vec4 n = texelFetch(gN, q, 0); if (n.w < .5) continue; float k = exp(-float(x*x + y*y)*(ok ? .28 : .9)); if (ok) { vec4 p = texelFetch(gP, q, 0); vec3 d = p.xyz - P.xyz; float far = t.y < uRows ? .06 : cell*(1. + step_)*1.7; k *= step(.9, dot(n.xyz, N))*step(abs(dot(d, N)), .02)*step(dot(d, d), far*far*4.)*step(abs(n.w - Nn.w), .5); }
       if (k <= 0.) continue;
@@ -72,14 +69,7 @@ const Rays = (() => {
       vec4 c = texelFetch(aA, q, 0), e = texelFetch(aB, q, 0); if (e.a < .5) continue; vec4 l = texelFetch(dLamp, q, 0); a += vec4(c.rgb/e.a, l.b/max(1., l.a))*k; b += vec4(e.rgb/e.a + l.r/max(1., l.g), 1.)*k; w += k;
       ${'#'}endif
     }
-    if (w <= 0.) { o = vec4(0);
-      ${'#'}ifndef SUNNY
-      o1 = vec4(0);
-      ${'#'}endif
-      return; } o = sqrt(max(vec4(0), a/w));
-    ${'#'}ifndef SUNNY
-    o1 = sqrt(max(vec4(0), b/w));
-    ${'#'}endif
+    if (w <= 0.) { o = o1 = vec4(0); return; } o = sqrt(max(vec4(0), a/w)); o1 = sqrt(max(vec4(0), b/w));
   }`;
 
   class Light {

@@ -1,6 +1,6 @@
 /* sw.js: keeps the installed app working without a connection.
    The app's own files are fetched fresh when there is a connection, so a new version arrives by itself. */
-const SHELF = 'maquette-5';
+const SHELF = 'maquette-6';
 const FILES = ['./', 'index.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'logo.js', 'vendor/geologica-latin.woff2', 'vendor/three-0.170.0.js', 'trace.js', 'paper.js', 'engine.js', 'viewer.js', 'pad.js', 'cad.js', 'fit.js', 'scan.js', 'plans.js', 'form.js', 'styles.js', 'skin.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'edit.js', 'art.js', 'works.js', 'rays.js', 'place.js', 'walk.js', 'home.js', 'reader.js', 'samples.js', 'homes.js', 'studio.js', 'app.js', 'manifest.json',
   'styles/quiet.jpg', 'styles/court.jpg', 'styles/grove.jpg', 'styles/cast.jpg', 'styles/kiln.jpg', 'styles/noir.jpg', 'styles/garden.jpg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
