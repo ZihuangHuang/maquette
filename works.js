@@ -1,8 +1,8 @@
 /* works.js: the heavy work, done beside the page so that nothing on it stutters: raising a house, preparing its light and
    reading a drawing. Where a page may not have helpers, the same work is done in the page itself, a little at a time. */
-if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js');
+if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', ...(self.location.search === '?see' ? ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'] : []));
 const Works = (() => {
-  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', 'works.js'];
+  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js'], SEE = ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'];
 
   // ---------- a tree of boxes over all triangles, so a ray only looks where it needs to ----------
   // one tree for each storey: an upper floor can be left out while you look into the one below
@@ -42,8 +42,10 @@ const Works = (() => {
     const storeys = h.storeys.map(({ solid, glass, ...o }) => ({ ...o, solid: bare(solid, true), glass: bare(glass) })), H = { ...h, style: null, storeys, box, garden: null }; for (const k in H) if (typeof H[k] === 'function') delete H[k]; H.F = H.F.map(f => { const q = { ...f, ctx: null }; for (const k in q) if (typeof q[k] === 'function') delete q[k]; return q; }); H.garden = storeys.find(q => q.garden) || null; yield ['house', { H, pk, D }]; yield ['light', yield* (lean ? slim : light)(h.storeys)];
   }
   // A drawing becomes a description of a house. Doors check the scale: whoever drew them, a leaf is about 86 cm wide.
-  function* read({ pages, sheets, art }) {
+  // Pictures are looked at by a small trained net first (eye.js); `plain` asks for the older way, which only knows dark lines.
+  function* read({ pages, sheets, art, plain, large }) {
     if (art) { yield ['say', 'Drawing a floor plan from its shapes…']; const B = Art.building(art); if (!B) return; yield ['say', 'Finding rooms and furniture…']; const D = Art.furnish(Fit.describe(B, null)); yield; D.art = true; D.made = Mend.fix(D, { glass: true }); yield ['plan', { D, art: true, exact: false, score: 1, how: ['art'], rooms: D.floors[0].rooms.length, doors: D.floors[0].doors.length, wins: D.floors[0].wins.length, framed: false, named: 0, things: 0 }]; return; }
+    if (sheets && !plain && typeof Sight !== 'undefined') { yield* pictures(sheets, large); return; }
     let B = null; const leaves = () => B.floors.flatMap(f => f.doors.filter(d => d.r && d.open).map(d => d.r)).sort((a, b) => a - b);
     for (let again = 0; again < 2; again++) {
       yield ['say', 'Finding the walls…']; if (pages) B = Cad.building(pages); else { const it = Scan.building(sheets); let r = it.next(); while (!r.done) { yield r.value ? ['say', r.value] : undefined; r = it.next(); } B = r.value; } if (!B) return;
@@ -56,6 +58,18 @@ const Works = (() => {
     yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, pages ? Cad.plot(B) : null), F = D.floors, seen = { doors: F.reduce((s, f) => s + f.doors.filter(d => d.leaves.length).length, 0), wins: F.reduce((s, f) => s + f.wins.length, 0) }; yield; D.made = Mend.fix(D); const n = f => F.reduce((s, q) => s + f(q), 0);
     yield ['plan', { D, exact: !!pages, score: pages ? 1 : Math.min(...B.floors.map(f => f.score)), how: B.floors.map(f => f.how), rooms: n(f => f.rooms.filter(r => r.m2 > 2.2).length), ...seen, framed: !!B.framed, named: n(f => f.rooms.filter(r => r.kinds.length && r.names.length).length), things: n(f => (f.items || []).length) }];
   }
+  function* pictures(sheets, large) {
+    const L = [], N = sheets.length; let whole = 0; for (const [i, s] of sheets.entries()) { const it = Sight.read(s.img, { text: s.text, mpp: s.mpp, large }); let r = it.next(); while (!r.done) { yield r.value ? ['say', N > 1 ? ['Reading page {n} of {m}…', { n: i + 1, m: N }] : r.value] : undefined; r = it.next(); } s.img = null; whole = Math.max(whole, r.value.whole || 0); for (const p of r.value.list) { p.name = s.name || ''; L.push(p); } } if (!L.length) return;
+    let B = null; const mid = a => a.sort((x, y) => x - y)[a.length >> 1], how = ['told', 'numbers', 'doors', 'walls'].find(h => L.some(s => s.how === h)); let size = how, k = 1;
+    for (let again = 0; again < 2; again++) {
+      yield ['say', 'Finding the walls…']; const it = Scan.building(L); let r = it.next(); while (!r.done) { yield r.value ? ['say', r.value] : undefined; r = it.next(); } B = r.value; if (!B) return; if (again || how === 'told' || how === 'numbers') break;
+      // the size came from the doors alone. Areas that are written in the rooms know better, and so does the area of the whole home
+      const A = B.floors.flatMap(f => f.rooms.filter(r => r.told).map(r => r.told / r.m2)), a = A.length ? mid(A) : 0, sum = B.floors.reduce((s, f) => s + f.footprint.reduce((t, q) => t + Math.abs(Cad.areaS(q)), 0), 0), all = Math.max(whole, ...B.floors.map(f => f.whole || 0));
+      if (a && (A.filter(v => Math.abs(Math.log(v / a)) < .2).length > Math.min(1, A.length - 1)) && Math.abs(Math.log(a)) < 2.2) { k = Math.sqrt(a); size = 'areas'; } else if (all && (how === 'walls' || Math.abs(Math.log(all * .92 / sum)) > .3) && Math.abs(Math.log(all * .92 / sum)) < 2.2) { k = Math.sqrt(all * .92 / sum); size = 'areas'; } if (Math.abs(Math.log(k)) < .03) break; for (const s of L) s.mpp *= k;
+    }
+    yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, null), F = D.floors, n = f => F.reduce((s, q) => s + f(q), 0), doors = n(f => f.doors.filter(d => d.leaves.length).length), wins = n(f => f.wins.length); yield; D.made = Mend.fix(D); const used = B.floors.map(f => L[f.pic.i]);
+    yield ['plan', { D, exact: false, seen: true, score: Math.min(...used.map(s => s.trust.walls)), how: B.floors.map(f => f.how), size, rooms: n(f => f.rooms.filter(r => r.m2 > 2.2).length), m2: n(f => f.rooms.reduce((s, r) => s + (r.yard ? 0 : r.m2), 0)), doors, wins, framed: !!B.framed, named: n(f => f.rooms.filter(r => r.kinds.length && r.names.length).length), things: n(f => (f.items || []).length), papers: L.map(s => s.paper) }];
+  }
   const JOBS = { raise, read };
 
   // every array goes over whole instead of being copied
@@ -67,8 +81,9 @@ const Works = (() => {
   // ---------- in the page ----------
   let w = null, dead = false, count = 0, live = null, ready = false;
   function helper(kind) {
-    if (w?.part && kind === 'read') { w.terminate(); w = null; ready = false; } if (w || dead || typeof Worker === 'undefined') return dead ? null : w; let me = null; const lost = () => { if (ready || dead || w !== me) return; dead = true; w?.terminate(); w = null; if (live) here(live); };
-    try { const own = [...document.querySelectorAll('script[data-file]')], text = n => own.find(s => s.dataset.file === n)?.textContent, have = NEED.filter(text); w = new Worker(own.length ? URL.createObjectURL(new Blob(have.map(n => text(n) + '\n;\n'), { type: 'text/javascript' })) : 'works.js'); w.part = own.length && have.length < NEED.length; w.onerror = e => { e.preventDefault?.(); lost(); }; w.onmessage = e => { const { id, what, data } = e.data; if (what === 'ready') { ready = true; return; } if (live && id === live.id) tell(live, what, data); }; me = w; setTimeout(lost, 9000); } catch { dead = true; w = null; } return w;
+    // A helper that reads carries the trained nets with it, so one is made when it is needed, and on a phone it is gone again afterwards
+    const see = kind === 'read'; if (w && (see ? !w.sees : w.sees && typeof Care !== 'undefined' && Care.level)) { w.terminate(); w = null; ready = false; } if (w || dead || typeof Worker === 'undefined') return dead ? null : w; let me = null; const lost = () => { if (ready || dead || w !== me) return; dead = true; w?.terminate(); w = null; if (live) here(live); };
+    try { const own = [...document.querySelectorAll('script[data-file]')], text = n => own.find(s => s.dataset.file === n)?.textContent, have = [...NEED, ...(see ? SEE : []), 'works.js'].filter(text); w = new Worker(own.length ? URL.createObjectURL(new Blob(have.map(n => text(n) + '\n;\n'), { type: 'text/javascript' })) : see ? 'works.js?see' : 'works.js'); w.sees = see; w.onerror = e => { e.preventDefault?.(); lost(); }; w.onmessage = e => { const { id, what, data } = e.data; if (what === 'ready') { ready = true; return; } if (live && id === live.id) tell(live, what, data); }; me = w; setTimeout(lost, 9000); } catch { dead = true; w = null; } return w;
   }
   // building a house leaves a lot of memory behind. A phone needs it for the light, so its helper is replaced by a new one
   const fresh = () => { if (!w || !ready || typeof Care === 'undefined' || !Care.level) return; w.terminate(); w = null; ready = false; setTimeout(helper, 3000); };

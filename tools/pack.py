@@ -6,13 +6,15 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); os.chdir(ROOT)
 read = lambda f: open(f, encoding='utf-8').read()
 BIT = 30000
-# when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands
+# when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands. LATE comes after all of those
 PACKS = [('engine', 1, ['vendor/three-core.js']),
          ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js']),
          ('build', 1, ['house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js']),
          ('show', 1, ['skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
          ('rays', 3, ['rays.js']),
-         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'samples.js', 'studio.js', 'app.js'])]
+         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'samples.js', 'studio.js', 'app.js']),
+         ('eyes', 2, ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'])]
+LATE = {'eyes'}
 LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0, 'nice_len': 273, 'mf': lzma.MF_BT4, 'depth': 1000, 'mode': lzma.MODE_NORMAL}]
 
 def thumb(k):
@@ -36,7 +38,7 @@ def main():
         parts = [T[f].encode() for f in L]; raw = json.dumps([[f, len(p)] for f, p in zip(L, parts)], separators=(',', ':')).encode() + b'\n' + b''.join(parts); z = lzma.compress(raw, format=lzma.FORMAT_RAW, filters=LZ); n = max(1, round(len(z) / BIT)); step = -(-len(z) // n); bits = []
         for i in range(0, len(z), step):
             b = z[i:i + step]; name = hashlib.sha256(b).hexdigest()[:12]; open(f'packs/{name}', 'wb').write(b); bits.append([name, len(b)])
-        out.append({'k': k, 'when': when, 'size': len(raw), 'sum': zlib.adler32(raw), 'bits': bits}); total[when] += len(z); print(f'{k:8} {len(raw):8} -> {len(z):7} in {len(bits)}')
+        out.append({'k': k, 'when': when, 'size': len(raw), 'sum': zlib.adler32(raw), 'bits': bits, **({'late': 1} if k in LATE else {})}); total[when] += len(z); print(f'{k:8} {len(raw):8} -> {len(z):7} in {len(bits)}')
     SET = {'v': 'maquette-' + number, 'n': int(time.time() // 60), 'packs': out}
     if old and old['packs'] == out: SET = old; print('nothing in the packs has changed')
     json.dump(SET, open('version.json', 'w'), separators=(',', ':'))

@@ -54,7 +54,7 @@
   function openDB() { return new Promise(function (ok) { var r, over = false, end = function (v) { if (!over) { over = true; ok(v); } }; try { r = indexedDB.open('maquette-app', 1); } catch (e) { return end(null); } if (!r) return end(null); r.onupgradeneeded = function () { r.result.createObjectStore('bits'); r.result.createObjectStore('sets'); }; r.onsuccess = function () { r.result.onversionchange = function () { r.result.close(); DB = null; }; end(r.result); }; r.onerror = r.onblocked = function () { end(null); }; setTimeout(function () { end(null); }, 2000); }); }
   function tx(store, mode, f) { return new Promise(function (ok) { if (!DB) return ok(null); try { var t = DB.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = function () { ok(r ? r.result : true); }; t.onerror = t.onabort = function () { ok(null); }; } catch (e) { ok(null); } }); }
   // a piece is a name made from what is in it, and a length; a pack is several pieces that are opened together
-  var packs = function (set, k) { return set.packs.filter(function (p) { return k === 1 ? p.when === 1 || p.when === 3 && !hand : k === 2 ? p.when === 2 || p.when === 3 && hand : true; }); }, bits = function (L) { return [].concat.apply([], L.map(function (p) { return p.bits; })); }, has = function (L) { return bits(L).every(function (b) { return keys[b[0]]; }); };
+  var packs = function (set, k) { return set.packs.filter(function (p) { return k === 1 ? p.when === 1 || p.when === 3 && !hand : k === 2 ? (p.when === 2 || p.when === 3 && hand) && !p.late : k === 4 ? !!p.late : true; }); }, bits = function (L) { return [].concat.apply([], L.map(function (p) { return p.bits; })); }, has = function (L) { return bits(L).every(function (b) { return keys[b[0]]; }); };
 
   // ---------- fetching ----------
   var queue = [], live = [], naps = [], most = 6, last = now(), sum = 0, total = 1, lost = null;
@@ -98,7 +98,8 @@
       whole = true; var begun = Begin.go(), L = Promise.all(bits(two).map(piece)); L.catch(function () { });
       // the rest of the app is put in place when the first picture has come to rest, or at once if it is needed
       return L.then(function () { return begun ? Begin.rest() : null; }).then(function () { return two.reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(begun ? slowly : put); }, Promise.resolve()); });
-    }).then(function () { keep(set); });
+    // what is only needed once somebody brings a picture of a drawing comes last
+    }).then(function () { return packs(set, 4).reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(put); }, Promise.resolve()); }).then(function () { keep(set); });
   }
   // the set is complete: note that, and let go of what only older ones needed
   function keep(set) { if (!has(set.packs)) return Promise.resolve(false); return tx('sets', 'readwrite', function (s) { return s.put(set, set.n); }).then(function (ok) { if (!ok) return false; return Promise.all([tx('sets', 'readonly', function (s) { return s.getAll(); }), tx('bits', 'readonly', function (s) { return s.getAllKeys(); })]).then(function (r) { var L = (r[0] || []).sort(function (a, b) { return b.n - a.n; }), use = {}; L.slice(0, 1).concat(ran ? [ran] : []).forEach(function (q) { bits(q.packs).forEach(function (b) { use[b[0]] = 1; }); }); tx('sets', 'readwrite', function (s) { L.slice(1).forEach(function (q) { s.delete(q.n); }); }); tx('bits', 'readwrite', function (s) { (r[1] || []).forEach(function (k) { if (!use[k]) s.delete(k); }); }); return true; }); }); }

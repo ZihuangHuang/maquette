@@ -53,7 +53,13 @@ const App = (() => {
       await studio(() => Studio.take(file, B)); reading(false);
     } catch (e) { if (!live()) return; console.error(e, e.cause || ''); reading(false); if (at === 'studio' && Studio.stage) Studio.stage.asleep = false; if (at === 'house' && !Home.house) house(Home.state); trouble(Studio.why(e) || (() => tr('That file opened, but no model could be made from it. Try a simpler page or picture. ({why})', { why: String(e.message || e.name || e).slice(0, 80) })), e); }
   }
-  async function raise(r, title, file) { const D = r.D, id = fresh(), up = house({ id, title, D, papers: r.papers, style: Home.state?.style || 'quiet', hour: null, set: false, seen: false }); last = file ? { id, file } : null; await nap(520); reading(false); if (r.papers) sheet2(Home.state).catch(() => {}); await up; }
+  async function raise(r, title, file) { const D = r.D, id = fresh(), up = house({ id, title, D, papers: r.papers, style: Home.state?.style || 'quiet', hour: null, set: false, seen: false }); last = file ? { id, file } : null; await nap(520); reading(false); if (r.papers) sheet2(Home.state).catch(() => {}); await up; if (Home.state?.id === id) findings(r); }
+  // what was read from the drawing, and how much of it is a guess
+  function findings(r) {
+    if (r.exact) return; if (r.art) return Home.note({ t: () => tr('This is not a floor plan'), d: () => tr('So Maquette designed a house in the shape of your picture.'), b: [['Close']] });
+    const size = { told: 'The size comes from the drawing’s scale.', numbers: 'The size comes from the numbers on the drawing.', areas: 'The size comes from the areas written on the drawing.', doors: 'The size is an estimate, judged by the doors. You can enter the true width under Correct plan.', walls: 'No sizes could be read, so the size is a guess. You can enter the true width under Correct plan.' }[r.size], m2 = Math.round(r.m2 || 0), t = () => tr(r.rooms === 1 ? 'One room read from your drawing, {m} m²' : '{n} rooms read from your drawing, {m} m²', { n: r.rooms, m: m2 });
+    Home.note({ t, d: () => [r.doubt?.includes('walls') ? tr('Some walls were hard to make out. Compare them with your drawing.') : '', size ? tr(size) : ''].filter(Boolean).join(Words.lang === 'zh' ? '' : ' '), b: [...(typeof Edit !== 'undefined' ? [['Check the plan', () => Edit.open()]] : []), ['Looks right']] });
+  }
   // the camera is asked for while the house is still there, so a refusal changes nothing
   const brief = (k, ms = 7000) => { Home.say(k); setTimeout(() => Home.say(''), ms); };
   async function watch() { Home.say('Waiting for the camera…', 1); let s; try { s = await Studio.ask(); } catch (e) { console.error(e); brief(e.message); return; } Home.say(''); await studio(() => Studio.sketch('camera', s, true)); }
