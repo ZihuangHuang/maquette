@@ -7,7 +7,10 @@ const Viewer = (() => {
   const model = s => ({ ...s, layers: s.build === 'plan' ? s.plan : s.art });
 
   // Switches between the two languages. It names the other one, in that language.
-  function tongue(cls = 'pill') { const b = el('button', { type: 'button', class: cls + ' lang', onclick: () => Words.set(Words.lang === 'zh' ? 'en' : 'zh') }), show = () => { const zh = Words.lang === 'zh', say = zh ? 'Switch to English' : '切换到中文'; b.textContent = zh ? 'English' : '中文'; b.lang = zh ? 'en' : 'zh-CN'; b.title = say; b.setAttribute('aria-label', say); }; Words.on(show); show(); return b; }
+  // A button is an icon and its name. Where there is little room it shows the short name; the full one is read aloud
+  const line = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`, SPEECH = '<path d="M3 6.200h9.500M7.700 3.600v2.600M10.300 6.200c-.9 3.700-3.300 6.500-6.900 8.100M5.300 9.300c1.100 2.200 2.800 3.800 5 4.700M12.600 20.500l4.200-10.300L21 20.500M14 17.200h5.600"/>';
+  const face = (b, icon, t, s = t) => { b.replaceChildren(el('span', { svg: line(icon) }), el('b', { text: tr(t) }), el('small', { text: tr(s) })); b.setAttribute('aria-label', tr(t)); b.title = tr(t); return b; };
+  function tongue(cls = 'pill', icon = '') { const b = el('button', { type: 'button', class: cls + ' lang', onclick: () => Words.set(Words.lang === 'zh' ? 'en' : 'zh') }), show = () => { const zh = Words.lang === 'zh', say = zh ? 'Switch to English' : '切换到中文'; const name = zh ? 'English' : '中文'; if (icon) b.replaceChildren(el('span', { svg: icon }), el('b', { text: name }), el('small', { text: name })); else b.textContent = name; b.lang = zh ? 'en' : 'zh-CN'; b.title = say; b.setAttribute('aria-label', say); }; Words.on(show); show(); return b; }
 
   // A title in Mandarin characters takes one typeface throughout, so its numbers match.
   const head = (h, t) => { h.textContent = t; h.classList.toggle('han', /\p{Script=Han}/u.test(t)); return h; };
@@ -76,7 +79,7 @@ const Viewer = (() => {
     return {
       draw() {
         const s = get(), a = s.allow; box.replaceChildren(); if (a.finish.length > 1) { pics ||= stage.chips(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c22a63'); const f = el('div', { class: 'chips', role: 'group', 'aria-label': tr('Finish') }, a.finish.map(id => el('button', { type: 'button', 'data-id': id, title: tr(Engine.FINISHES[id].name), 'aria-pressed': s.finish === id, onclick: () => { set({ finish: id }); f.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); } }, el('img', { src: pics[id], alt: '' }), el('span', { text: tr(Engine.FINISHES[id].name) })))); box.append(f); }
-        if (a.light) box.append(d = dial(() => get().sun, v => set({ sun: v }))); if (s.email) box.append(el('a', { class: 'pill', style: 'text-decoration:none', href: 'mailto:' + encodeURIComponent(s.email) + '?subject=' + encodeURIComponent(tr('About {title}', { title: s.title })) + '&body=' + encodeURIComponent(tr('I\'d like to talk about "{title}" in {finish}.', { title: s.title, finish: tr(Engine.FINISHES[s.finish].name).toLowerCase() }) + '\n\n'), text: tr('Ask about it') }));
+        if (a.light) box.append(el('div', { class: 'sun' }, d = dial(() => get().sun, v => set({ sun: v })), el('span', { text: tr('Sun') }))); if (s.email) box.append(el('a', { class: 'pill', style: 'text-decoration:none', href: 'mailto:' + encodeURIComponent(s.email) + '?subject=' + encodeURIComponent(tr('About {title}', { title: s.title })) + '&body=' + encodeURIComponent(tr('I\'d like to talk about "{title}" in {finish}.', { title: s.title, finish: tr(Engine.FINISHES[s.finish].name).toLowerCase() }) + '\n\n'), text: tr('Ask about it') }));
       }, set hidden(v) { box.hidden = v; }
     };
   }
@@ -88,5 +91,5 @@ const Viewer = (() => {
     const { img } = await raster(piece.art), src = Engine.source(img), get = () => s, hd = hands(root, stage, get), ch = choices(root, stage, get, v => { s = { ...s, ...v }; stage.s = model(s); v.sun ? stage.sun(s.sun) : stage.dress(); }); src.reading(s); stage.build(model(s), src); hd.sync(); ch.draw(); stage.reveal(s.view); window.stage = stage; Words.on(() => { hd.words(); ch.draw(); });
   }
 
-  return { el, BASE, PLAN, model, tint, raster, tongue, head, dial, hands, choices, open };
+  return { el, BASE, PLAN, model, tint, raster, line, face, SPEECH, tongue, head, dial, hands, choices, open };
 })();

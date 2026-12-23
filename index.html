@@ -24,13 +24,13 @@
   <main class="stage" id="stage">
     <canvas id="view"></canvas>
     <div class="head"><h1 id="name">Maquette</h1><p id="cap" data-w="text">Setting out the model.</p></div>
-    <div class="bar">
-      <button type="button" class="pill st" id="back"></button>
-      <button type="button" class="pill ic st" id="undo" data-w="aria-label title" aria-label="Undo" title="Undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h8a5 5 0 0 1 0 10H8"/></svg></button>
-      <button type="button" class="pill ic st" id="redo" data-w="aria-label title" aria-label="Redo" title="Redo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 4 4-4 4M17 8H9a5 5 0 0 0 0 10h3"/></svg></button>
-      <button type="button" class="pill" id="see" data-w="text">Present</button>
-      <button type="button" class="pill" id="done" data-w="text" hidden>Done</button>
-      <button type="button" class="pill" id="house" data-w="text" hidden>Build the house</button>
+    <div class="bar h-acts">
+      <button type="button" class="h-btn st" id="back"></button>
+      <button type="button" class="h-btn st" id="undo"></button>
+      <button type="button" class="h-btn st" id="redo"></button>
+      <button type="button" class="h-btn" id="see"></button>
+      <button type="button" class="h-btn" id="done" hidden></button>
+      <button type="button" class="h-btn" id="house" hidden></button>
     </div>
     <div class="kinds4" id="kinds" role="group" data-w="aria-label" aria-label="Build it as"></div>
     <div class="busy" id="busy" role="status" hidden></div>

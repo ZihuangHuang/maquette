@@ -11,6 +11,8 @@ Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one wit
 - **Keep it:** save a picture, a film of the tour, or the whole house as one web page.
 - **Model studio:** the same artwork as a layered model, with stacked sheets, pins or soft shapes.
 
+Every button shows its name, and **What the buttons do**, at the top of the menu, explains each one.
+
 The app speaks English and Mandarin (中文). It starts in the language of the device, and one button switches it. The Mandarin text is in `words.js`.
 
 What a plan does not show is assumed: window heights, the facade, the roof, the planting and any furniture that is not drawn.
