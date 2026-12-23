@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maquette</title>
+<meta name="claude:search" content="Maquette turns a flat drawing into a realistic furnished 3D house. Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger; artwork that is not a plan becomes a house shaped like it. Turn the house, lift the floors apart, walk through the rooms, take a tour, move the sun and switch between six contemporary styles. A floor plan to 3D house app for architects, designers and families, in English and Mandarin Chinese (中文).">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cbcac6">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maquette"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/maquette-180.png"><link rel="icon" type="image/png" href="icons/maquette-192.png">
+<style>
+/* the first screen: drawing paper, and a dimension line that measures itself out while the app arrives */
+.first{position:fixed;inset:0;z-index:50;display:grid;place-content:center;background:linear-gradient(rgba(255,255,255,.4),transparent 190px),radial-gradient(farthest-corner at 50% 45%,#cbcac6 45%,#b1b0ae);transition:opacity .5s}
+.first.gone{opacity:0;pointer-events:none}.first svg{display:block;width:min(64vw,600px);height:auto;overflow:visible;fill:none;stroke:#2a2724;stroke-width:1.4}.first text{fill:#2a2724;stroke:none;font:500 19px Geologica,system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+.first b{position:absolute;left:calc(clamp(10px,1.6vw,20px) + 4px + env(safe-area-inset-left));top:calc(clamp(10px,1.6vw,20px) + 2px + env(safe-area-inset-top));font:300 clamp(25px,3.4vw,42px)/1.08 Geologica,system-ui,sans-serif;letter-spacing:-.02em;color:#1b2027}
+@media(max-aspect-ratio:1/1){.first{background:linear-gradient(rgba(255,255,255,.4),transparent 190px),#cbcac6}.first svg{width:72vw;stroke-width:2.4}.first text{font-size:33px}}
+</style>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="first" id="first" role="progressbar" aria-label="Maquette"><b>Maquette</b><svg viewBox="0 0 600 70" aria-hidden="true"><path d="M0 26v36M600 26v36" opacity=".45"/><path d="M0 50H600" opacity=".16"/><path d="m-7 57 14-14"/><path class="run" d="M0 50H0"/><path class="end" d="m-7 57 14-14"/><text y="40"></text></svg></div>
+<div id="app" class="app">
+  <main class="stage" id="stage">
+    <canvas id="view"></canvas>
+    <div class="head"><h1 id="name">Maquette</h1><p id="cap" data-w="text">Setting out the model.</p></div>
+    <div class="bar h-acts">
+      <button type="button" class="h-btn st" id="back"></button>
+      <button type="button" class="h-btn st" id="undo"></button>
+      <button type="button" class="h-btn st" id="redo"></button>
+      <button type="button" class="h-btn" id="see"></button>
+      <button type="button" class="h-btn" id="done" hidden></button>
+      <button type="button" class="h-btn" id="house" hidden></button>
+    </div>
+    <div class="kinds4" id="kinds" role="group" data-w="aria-label" aria-label="Build it as"></div>
+    <div class="busy" id="busy" role="status" hidden></div>
+  </main>
+  <aside class="panel st" data-w="aria-label" aria-label="Studio">
+    <div class="top" id="top"><div class="tabs" role="tablist" id="tabs"></div></div>
+    <div class="pane" id="pane" role="tabpanel" tabindex="-1"></div>
+  </aside>
+</div>
+<div class="drop" id="drop" data-w="text" hidden>Drop your design here</div>
+<script>
+/* If a file is lost on a weak connection, try again by itself. If that fails, say so instead of staying blank. */
+(function () {
+  var KEY = 'maquette.tries', box, lost = false, zh = /^zh/i.test(navigator.language || ''), get = function () { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 9; } }, set = function (n) { try { sessionStorage.setItem(KEY, n); } catch (e) {} };
+  function tell(en, cn, again) {
+    if (self.maquetteUp && !lost) return; var cap = document.getElementById('cap'); if (cap && lost) cap.style.display = 'none'; if (!box) { box = document.createElement('div'); box.setAttribute('role', 'status'); box.style.cssText = 'position:fixed;left:16px;right:16px;bottom:24px;z-index:99;margin:auto;max-width:420px;padding:18px 20px;border-radius:18px;background:#fff;color:#1c1519;font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.25)'; document.body.appendChild(box); }
+    box.textContent = zh ? cn : en; if (again) { var b = document.createElement('button'); b.type = 'button'; b.textContent = zh ? '再试一次' : 'Try again'; b.style.cssText = 'display:block;width:100%;margin-top:12px;min-height:46px;border-radius:12px;background:#c22a63;color:#fff;font-weight:600'; b.onclick = function () { set(0); location.reload(); }; box.appendChild(b); }
+  }
+  addEventListener('error', function (e) {
+    if (lost || self.maquetteUp || !e.target || e.target.tagName !== 'SCRIPT') return; lost = true; var n = get();
+    if (n < 3) { set(n + 1); tell('The connection dropped. Trying again…', '网络不太稳定，正在重试…'); setTimeout(function () { location.reload(); }, 1200 + n * 1500); } else tell('Maquette could not load. Check the connection, or switch between Wi-Fi and mobile data.', '页面没有加载成功。请检查网络，或在 Wi-Fi 和手机流量之间切换。', true);
+  }, true);
+  addEventListener('load', function () { setTimeout(function () { if (lost) return; if (self.maquetteUp) set(0); else tell('This browser is too old for Maquette. Open the link in an up-to-date Chrome, Edge or Safari.', '这个浏览器版本太旧，打不开 Maquette。请用新版的 Chrome、Edge 或 Safari 打开链接。', true); }, 400); });
+  setTimeout(function () { if (!lost) tell('Still loading. The connection is slow.', '还在加载，网络有点慢。', true); }, 15000);
+  var first = document.getElementById('first'), run = first.querySelector('.run'), end = first.querySelector('.end'), num = first.querySelector('text'), at = 0, goal = .14, come = 0, over = false;
+  (function step() { goal += (.97 - goal) * .0012; at += (goal - at) * .08; var x = Math.round(6000 * at) / 10; run.setAttribute('d', 'M0 50H' + x); end.setAttribute('transform', 'translate(' + x + ')'); num.setAttribute('x', x / 2); num.textContent = Math.round(at * 1840) * 10; if (!over) requestAnimationFrame(step); })();
+  addEventListener('load', function (e) { if (e.target && e.target.tagName === 'SCRIPT') goal = Math.max(goal, Math.min(1, .12 + (come += /three/.test(e.target.src) ? 10 : 1) / 46)); }, true);
+  self.maquetteReady = function () { self.maquetteUp = true; if (box && !lost) box.remove(); goal = 1; requestAnimationFrame(function () { requestAnimationFrame(function () { first.className = 'first gone'; setTimeout(function () { over = true; first.remove(); }, 560); }); }); };
+})();
+</script>
+<script src="compat.js"></script>
+<script src="words.js"></script>
+<script src="care.js"></script>
+<script src="logo.js"></script>
+<script src="vendor/three-core.js"></script>
+<script src="vendor/three-more.js"></script>
+<script src="trace.js"></script>
+<script src="paper.js"></script>
+<script src="engine.js"></script>
+<script src="viewer.js"></script>
+<script src="pad.js"></script>
+<script src="cad.js"></script>
+<script src="fit.js"></script>
+<script src="scan.js"></script>
+<script src="plans.js"></script>
+<script src="form.js"></script>
+<script src="styles.js"></script>
+<script src="mine.js"></script>
+<script src="skin.js"></script>
+<script src="house.js"></script>
+<script src="front.js"></script>
+<script src="rooms.js"></script>
+<script src="garden.js"></script>
+<script src="dress.js"></script>
+<script src="mend.js"></script>
+<script src="edit.js"></script>
+<script src="art.js"></script>
+<script src="works.js"></script>
+<script src="rays.js"></script>
+<script src="dawn.js"></script>
+<script src="place.js"></script>
+<script src="turf.js"></script>
+<script src="walk.js"></script>
+<script src="swap.js"></script>
+<script src="versus.js"></script>
+<script src="roam.js"></script>
+<script src="home.js"></script>
+<script src="reader.js"></script>
+<script src="samples.js"></script>
+<script src="homes.js"></script>
+<script src="begin.js"></script>
+<script src="studio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -36,3 +36,13 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Change finishes and furniture, compare two versions | `mine.js`, `swap.js`, `versus.js` |
 | Grass | `turf.js` |
 | Show it and walk through it | `place.js`, `walk.js`, `roam.js`, `home.js` |
+
+## Putting a new version online
+
+`page.html` is the app with its files side by side: open that one while working on it. `python3 tools/pack.py 16` then makes what is
+sent to people: `index.html` with the start code in it, the packed files in `packs/`, `version.json`, and the number in `sw.js`.
+The start code (`tools/start.js`) fetches those pieces, keeps each one on the device, goes on where a weak connection broke off,
+and starts from what is kept from the second opening on.
+
+`tools/split-three.js` cuts three.js down to what the app uses. Run it again when the app starts to use another part of three.js.
+A picture that changes gets a new file name, because phones keep icons and pictures under their name.

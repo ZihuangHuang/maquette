@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maquette</title>
+<meta name="description" content="Turn a floor plan, a sketch or any artwork into a furnished 3D house you can walk through.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cbcac6">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maquette"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/maquette-180.png"><link rel="icon" type="image/png" href="icons/maquette-192.png">
+<style>
+html,body{height:100%;margin:0}body{background:#efeeeb}
+/* the first screen: the plan of the house lies there in pencil and is inked in while the app arrives */
+.first{position:fixed;inset:0;z-index:50;background:#efeeeb;color:#1b2027;transition:opacity .45s;-webkit-user-select:none;user-select:none}.first.gone{opacity:0;pointer-events:none}
+.first b{position:absolute;left:calc(clamp(10px,1.6vw,20px) + 4px + env(safe-area-inset-left));top:calc(clamp(10px,1.6vw,20px) + 2px + env(safe-area-inset-top));font:300 clamp(25px,3.4vw,42px)/1.08 Geologica,system-ui,sans-serif;letter-spacing:-.02em}
+.first svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}.first path{fill:none;vector-effect:non-scaling-stroke}.first .p0,.first .pencil .w{stroke:#2b2a2c;stroke-width:1.5}.first .p1{stroke:#6f6e72}.first .p2{stroke:#cfcdc9;stroke-width:.75}.first .ink .w{fill:#2b2a2c}.first .pencil{opacity:.2}.first .pencil .w{stroke-width:1}
+.first .a{stroke:#1b2027;opacity:.28}.first .b{stroke:#1b2027;stroke-width:1.4}.first text{fill:#1b2027;font:500 13px Geologica,system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+.first p{position:absolute;left:24px;right:24px;margin:0 auto;max-width:330px;text-align:center;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#4a4b4f;opacity:0;transition:opacity .4s;-webkit-text-size-adjust:none}.first p.on{opacity:1}
+.first p.box{top:auto!important;bottom:calc(28px + env(safe-area-inset-bottom));padding:18px 20px;border-radius:18px;background:#fff;color:#1c1519;box-shadow:0 10px 40px rgba(0,0,0,.18)}.first p button{display:block;width:100%;margin-top:14px;min-height:46px;border:0;border-radius:12px;background:#c22a63;color:#fff;font:600 16px system-ui,sans-serif}
+.news{position:fixed;z-index:60;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:14px;background:#1c1519;color:#fff;font:500 14px/1.35 Geologica,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3)}.news button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#c22a63;color:#fff;font:inherit;font-weight:600;white-space:nowrap}.news .x{padding:0 10px;background:none;font-size:20px}
+@media(prefers-reduced-motion:reduce){.first,.first p{transition:none}}
+</style>
+</head>
+<body>
+<div class="first" id="first" role="progressbar" aria-label="Maquette" aria-valuemin="0" aria-valuemax="100"><b>Maquette</b><svg aria-hidden="true"></svg><p role="status"></p></div>
+<noscript>Maquette needs JavaScript.</noscript>
+<script>
+/*START*/
+</script>
+</body>
+</html>

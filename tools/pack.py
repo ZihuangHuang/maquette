@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Makes what goes online: index.html with the start code in it, the app's files packed into small pieces in packs/, version.json
+and the number in sw.js. page.html is the same app with its files side by side, for working on it. Run: python3 tools/pack.py 15"""
+import base64, hashlib, io, json, lzma, os, re, subprocess, sys, tempfile, time, zlib
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); os.chdir(ROOT)
+read = lambda f: open(f, encoding='utf-8').read()
+BIT = 30000
+# when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands
+PACKS = [('engine', 1, ['vendor/three-core.js']),
+         ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js']),
+         ('build', 1, ['house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js']),
+         ('show', 1, ['skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
+         ('rays', 3, ['rays.js']),
+         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'samples.js', 'studio.js', 'app.js'])]
+LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0, 'nice_len': 273, 'mf': lzma.MF_BT4, 'depth': 1000, 'mode': lzma.MODE_NORMAL}]
+
+def thumb(k):
+    im = Image.open(f'styles/{k}.jpg').convert('RGB').resize((132, 99), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=66, method=6); return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
+
+def texts():
+    page = read('page.html'); body = re.search(r'<body>\n(.*?)\n<script>', page, re.S)[1]; body = re.sub(r'<div class="first".*?</svg></div>\n', '', body, flags=re.S)
+    keys = [k for k in ('quiet', 'court', 'grove', 'cast', 'kiln', 'noir')]; T = {'body.html': body, 'thumb.js': 'Styles.thumbs=' + json.dumps({'quiet': thumb('quiet')}) + ';\n', 'thumbs.js': 'Object.assign(Styles.thumbs,' + json.dumps({k: thumb(k) for k in keys if k != 'quiet'}) + ');Home.shown&&Home.chrome();\n'}
+    listed = re.findall(r'<script src="([^"]+)"></script>', page); packed = [f for _, _, L in PACKS for f in L]; miss = [f for f in listed if f not in packed and f != 'logo.js']; assert not miss, miss
+    order = [f for f in packed if f in listed]
+    with tempfile.TemporaryDirectory() as tmp:
+        A = []; own = [f for f in packed if f not in T]
+        for i, f in enumerate(own): A += [f, f'{tmp}/{i}']
+        subprocess.run(['node', '--expose-internals', 'tools/squeeze.js', *A], check=True)
+        for i, f in enumerate(own): T[f] = read(f'{tmp}/{i}')
+    return T
+
+def main():
+    number = sys.argv[1]; T = texts(); old = json.load(open('version.json')) if os.path.exists('version.json') else None; os.makedirs('packs', exist_ok=True); out = []; total = {1: 0, 2: 0, 3: 0}
+    for k, when, L in PACKS:
+        parts = [T[f].encode() for f in L]; raw = json.dumps([[f, len(p)] for f, p in zip(L, parts)], separators=(',', ':')).encode() + b'\n' + b''.join(parts); z = lzma.compress(raw, format=lzma.FORMAT_RAW, filters=LZ); n = max(1, round(len(z) / BIT)); step = -(-len(z) // n); bits = []
+        for i in range(0, len(z), step):
+            b = z[i:i + step]; name = hashlib.sha256(b).hexdigest()[:12]; open(f'packs/{name}', 'wb').write(b); bits.append([name, len(b)])
+        out.append({'k': k, 'when': when, 'size': len(raw), 'sum': zlib.adler32(raw), 'bits': bits}); total[when] += len(z); print(f'{k:8} {len(raw):8} -> {len(z):7} in {len(bits)}')
+    SET = {'v': 'maquette-' + number, 'n': int(time.time() // 60), 'packs': out}
+    if old and old['packs'] == out: SET = old; print('nothing in the packs has changed')
+    json.dump(SET, open('version.json', 'w'), separators=(',', ':'))
+    # what the version before needs stays, for pages that are still open or kept somewhere
+    use = {b[0] for s in (SET, old or SET, *([json.loads(q) for q in [read('packs/before.json')]] if os.path.exists('packs/before.json') else [])) for p in s['packs'] for b in p['bits']}
+    if old and old['n'] != SET['n']: json.dump(old, open('packs/before.json', 'w'), separators=(',', ':'))
+    for f in os.listdir('packs'):
+        if f not in use and f != 'before.json': os.remove('packs/' + f)
+    plan = subprocess.run(['node', 'tools/first-plan.js'], check=True, capture_output=True, text=True).stdout.strip(); start = read('tools/start.js').replace('/*SET*/null', json.dumps(SET, separators=(',', ':'))).replace('/*PLAN*/null', plan).replace('  /*LZMA*/\n', read('tools/lzma.js'))
+    with tempfile.TemporaryDirectory() as tmp: open(tmp + '/a.js', 'w', encoding='utf-8').write(start); subprocess.run(['node', '--expose-internals', 'tools/squeeze.js', tmp + '/a.js', tmp + '/b.js'], check=True); start = read(tmp + '/b.js')
+    head = read('tools/start.html'); html = head.replace('/*START*/\n', start.replace('</script', '<\\/script')); open('index.html', 'w', encoding='utf-8').write(html)
+    sw = read('sw.js'); open('sw.js', 'w', encoding='utf-8').write(re.sub(r"SHELF = 'maquette-[^']*'", f"SHELF = 'maquette-{number}'", sw))
+    print('page', len(html.encode()), 'sent as', len(zlib.compress(html.encode(), 9)), '| before the first picture', total[1], 'on a phone,', total[1] + total[3], 'on a computer | later', total[2])
+
+if __name__ == '__main__': main()

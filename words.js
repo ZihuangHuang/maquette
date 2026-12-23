@@ -29,7 +29,7 @@ const Words = (() => {
     'English or Mandarin. The button shows the one you would change to.': '中文或英文。按钮上显示的是将要切换到的语言。', 'Saves what you see now as a picture.': '把眼前的画面存成图片。', 'Live camera, sketching, your other houses, films and web pages.': '实时取景、手绘、其他房子、影片和网页。',
     'Outside': '外观', 'Floors': '楼层', 'Walk': '漫步', 'Tour': '导览', 'How to look at it': '观看方式', 'Which floor': '选择楼层', 'Time of day': '时间', 'Style': '风格', 'Menu': '菜单', 'Roof': '屋顶', 'Basement': '地下室', 'Floor {n}': '{n} 层', '{n} m²': '{n} 平方米', 'Terrace': '露台', 'Garden': '花园',
     'Reading page {n} of {m}…': '正在读取第 {n} 页，共 {m} 页…', 'Finding the walls…': '正在寻找墙体…', 'Finding rooms and furniture…': '正在辨认房间和家具…', 'Drawing a floor plan from its shapes…': '正在根据图形设计平面图…',
-    'Raising the walls…': '正在砌墙…', 'Furnishing the rooms…': '正在布置房间…', 'Planting the garden…': '正在种植花园…', 'Changing the style…': '正在更换风格…', 'Filming the tour…': '正在拍摄导览…', 'Filming the tour, {n}%': '正在拍摄导览，{n}%',
+    'One moment, this part is still arriving…': '稍等，这部分还在加载…', 'Raising the walls…': '正在砌墙…', 'Furnishing the rooms…': '正在布置房间…', 'Planting the garden…': '正在种植花园…', 'Changing the style…': '正在更换风格…', 'Filming the tour…': '正在拍摄导览…', 'Filming the tour, {n}%': '正在拍摄导览，{n}%',
     'The plan was read, but no house could be built from it. Try a clearer copy of the drawing. ({why})': '图纸读出来了，但没能建成房子。请换一份更清晰的图纸再试。（{why}）',
     'This plan could not be built. Undo the last change and try again.': '这个平面没能建成房子。请撤销上一步再试一次。',
     'Walls rise while you draw on paper': '边在纸上画，墙边升起来', 'The camera is ready. Open the menu and press Live camera.': '摄像头已就绪。打开菜单，点“实时取景”。',

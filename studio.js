@@ -153,7 +153,7 @@
   async function withType(css) { const at = 'vendor/geologica-latin.woff2'; if (!css.includes(`url(${at})`)) return css; try { const r = await fetch(at); if (!r.ok) return css; const b = await r.blob(), url = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); return css.replace(at, url.replace(/^data:[^;,]*/, 'data:font/woff2')); } catch { return css; } }
   async function customerPage() {
     // In the single-file version every part is already in the page. Otherwise each is fetched, and the typeface goes along inside the styles.
-    const get = async f => { const here = document.querySelector(`[data-file="${f}"]`); if (here) return here.textContent; const r = await fetch(f); if (!r.ok) throw new Error(f); return r.text(); }, [plain, ...js] = await Promise.all(['style.css', 'compat.js', 'words.js', 'vendor/three-0.170.0.js', 'trace.js', 'engine.js', 'viewer.js'].map(get)), css = await withType(plain), esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const get = async f => { const here = document.querySelector(`[data-file="${f}"]`); if (here) return here.textContent; const r = await fetch(f); if (!r.ok) throw new Error(f); return r.text(); }, [plain, ...js] = await Promise.all(['style.css', 'compat.js', 'words.js', 'vendor/three-core.js', 'vendor/three-more.js', 'trace.js', 'engine.js', 'viewer.js'].map(get)), css = await withType(plain), esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const { read, order, auto, sample, ...s } = S, data = JSON.stringify({ s, art: art.canvas.toDataURL('image/png') }).replace(/</g, '\\u003c');
     return new Blob([`<!DOCTYPE html><html lang="${Words.code}"><head><meta charset="utf-8"><title>${esc(S.title)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${esc(S.caption || tr('{title}, a 3D piece you can turn and take apart.', { title: S.title }))}"><style>${css}</style></head><body class="customer"><div id="app" class="app solo"></div>${js.map(t => '<script>' + t.replace(/<\/script/gi, '<\\/script') + '</' + 'script>').join('')}<script type="application/json" id="piece">${data}</` + `script><script>Viewer.open(JSON.parse(document.getElementById('piece').textContent))</` + 'script></body></html>'], { type: 'text/html' });
   }
@@ -248,8 +248,6 @@
     await sample('casa');
   }
   hot?.snapshot?.(() => App.at === 'studio' && S ? held() : {});
-  // The installable copy works without a connection. A page inside Claude neither needs this nor allows it.
-  if (self.top === self && !self.claude && location.protocol === 'https:') navigator.serviceWorker?.register('sw.js').catch(() => {});
   // Claude says later whether this view has a camera, so its button joins the others then.
   let going = null; const go = d => going ||= start(d).then(() => pad.checkCamera()).then(has => { const b = $('eye'); if (b) b.hidden = !has; if (pad.justAllowed() && !drawing) say('The camera is ready. Press Live camera.', ''); }).catch(e => console.error(e));
   // The front door opens the studio when it is needed, and borrows what both sides use.
