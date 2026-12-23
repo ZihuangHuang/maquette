@@ -2,6 +2,20 @@
    A sentence that is missing from this list simply stays in English. */
 const Words = (() => {
   const ZH = {
+    // the house
+    'Maquette was not allowed to read that file in this window. Drag it from Finder onto the window instead, or copy it in Finder and press Command-V here. If that is refused too, use the browser version.': '这个窗口没有权限读取该文件。请把它从“访达”拖到窗口里，或在“访达”中复制后在这里按 Command-V。如果仍然不行，请用浏览器版打开。',
+    'Open the browser version': '打开浏览器版', 'Reason given: {why}': '系统给出的原因：{why}',
+    'Build the house': '建成房子', 'Draw the walls first, with a gap for each door.': '请先画出墙，门的位置留个缺口。',
+    'Open a drawing': '打开图纸', 'PDF, picture or SVG': 'PDF、图片或 SVG', 'Photograph a drawing': '拍摄图纸', 'On paper or on a screen': '纸上或屏幕上的都可以', 'Sketch something': '自己画一张', 'With a finger, pen or mouse': '用手指、手写笔或鼠标',
+    'Houses': '房子', 'Garden house': '花园住宅', 'My house': '我的房子', 'Save a film of the tour': '保存导览影片', 'One file anyone can open and walk through': '一个文件，谁都能打开并走进去看', 'Room names': '房间名称', 'Model studio': '模型工作室', 'See the artwork as a layered model': '把图案做成分层模型', 'Back to the house': '回到房子',
+    'Correct the plan': '修正平面图', 'Walls, windows, doors, rooms and size': '墙、窗、门、房间和尺寸', 'Choose another file': '另选文件', 'Furnished house': '精装房子', 'A plan becomes rooms you can walk through.': '平面图会变成可以走进去的房间。',
+    'Outside': '外观', 'Floors': '楼层', 'Walk': '漫步', 'Tour': '导览', 'How to look at it': '观看方式', 'Which floor': '选择楼层', 'Time of day': '时间', 'Style': '风格', 'Menu': '菜单', 'Roof': '屋顶', 'Basement': '地下室', 'Floor {n}': '{n} 层', '{n} m²': '{n} 平方米', 'Terrace': '露台', 'Garden': '花园',
+    'Reading page {n} of {m}…': '正在读取第 {n} 页，共 {m} 页…', 'Finding the walls…': '正在寻找墙体…', 'Finding rooms and furniture…': '正在辨认房间和家具…', 'Drawing a floor plan from its shapes…': '正在根据图形设计平面图…',
+    'Raising the walls…': '正在砌墙…', 'Furnishing the rooms…': '正在布置房间…', 'Planting the garden…': '正在种植花园…', 'Changing the style…': '正在更换风格…', 'Filming the tour…': '正在拍摄导览…', 'Filming the tour, {n}%': '正在拍摄导览，{n}%',
+    'This browser cannot save films. Chrome, Edge and Safari can.': '这个浏览器无法保存影片，请使用 Chrome、Edge 或 Safari。', 'This device cannot show the furnished house, so here is the model studio.': '这台设备无法显示精装房子，所以打开了模型工作室。', 'There is not enough in this picture to build a house from.': '这张图片内容太少，做不成房子。',
+    'Smooth white render, pale oak, thin floating edges': '细腻白墙、浅色橡木、轻薄挑檐', 'White walls, grey tile, walnut lattice and a moon gate': '白墙、灰瓦、胡桃木花格与月洞门', 'Cedar boards, deep thin eaves, moss and maple': '雪松木板、深远薄檐、青苔与枫树', 'Board-marked concrete, dark steel, walnut and leather': '木纹清水混凝土、深色钢材、胡桃木与皮革', 'Long hand-made brick, perforated screens, bronze frames': '手工长砖、镂空砖墙、青铜窗框', 'Dark stone, champagne metal and lines of light': '深色石材、香槟色金属与线形灯光',
+    'Inside {title}. W, A, S and D walk, the arrow keys look around.': '在“{title}”里。按 W、A、S、D 行走，用方向键环顾四周。', '{title}, a house in 3D. Arrow keys turn it, plus and minus zoom.': '{title}，3D 房子。方向键旋转，加号和减号缩放。',
+
     // the page
     'Setting out the model.': '正在准备模型…', 'Undo': '撤销', 'Redo': '重做', 'Present': '展示', 'Back to studio': '返回编辑', 'Done': '完成', 'Build it as': '搭建方式', 'Studio': '工作室', 'Drop your design here': '把设计拖到这里',
 

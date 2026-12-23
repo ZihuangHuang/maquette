@@ -2,10 +2,31 @@
 
 # Maquette
 
-Draw something and watch it rise into a 3D model you can turn, take apart and relight.
+Turn a flat drawing into a furnished 3D house you can walk through: https://zihuanghuang.github.io/maquette/
 
-The app speaks English and Mandarin (中文). It starts in the language of the device, and the button beside the tabs switches it. The Mandarin text is in `words.js`.
+Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it.
+
+- **Look around:** turn the house, lift its floors apart, walk through the rooms or take a guided tour.
+- **Change it:** six contemporary styles, and any hour of the day.
+- **Keep it:** save a picture, a film of the tour, or the whole house as one web page.
+- **Model studio:** the same artwork as a layered model, with stacked sheets, pins or soft shapes.
+
+The app speaks English and Mandarin (中文). It starts in the language of the device, and one button switches it. The Mandarin text is in `words.js`.
+
+What a plan does not show is assumed: window heights, the facade, the roof, the planting and any furniture that is not drawn.
 
 `python3 one-file.py` packs the whole app into one HTML file that opens without a website, for places where this address is slow or blocked.
 
 Everything runs in the browser. Drawings, photos and the camera picture stay on the device.
+
+## How it is put together
+
+| Step | Files |
+|---|---|
+| Read exact lines from a PDF or SVG | `plans.js`, `cad.js` |
+| Read a picture, a photo or a sketch | `paper.js`, `trace.js`, `scan.js` |
+| Turn artwork into a house | `art.js` |
+| Name and furnish rooms, fill in what is missing | `fit.js`, `mend.js` |
+| Build the house, its rooms and garden | `house.js`, `rooms.js`, `garden.js`, `dress.js`, `form.js` |
+| Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
+| Show it and walk through it | `place.js`, `walk.js`, `home.js` |

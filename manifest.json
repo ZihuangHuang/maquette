@@ -1,13 +1,13 @@
 {
   "name": "Maquette",
   "short_name": "Maquette",
-  "description": "Draw something and watch it rise into a model you can turn, take apart and relight.",
+  "description": "Turn a floor plan, a sketch or any artwork into a furnished 3D house you can walk through.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3b7a4",
-  "theme_color": "#f3b7a4",
+  "background_color": "#cbcac6",
+  "theme_color": "#cbcac6",
   "categories": ["design", "entertainment", "education"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

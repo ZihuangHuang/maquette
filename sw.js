@@ -1,7 +1,8 @@
 /* sw.js: keeps the installed app working without a connection.
    The app's own files are fetched fresh when there is a connection, so a new version arrives by itself. */
-const SHELF = 'maquette-3';
-const FILES = ['./', 'index.html', 'style.css', 'compat.js', 'words.js', 'logo.js', 'vendor/geologica-latin.woff2', 'vendor/three-0.170.0.js', 'trace.js', 'paper.js', 'engine.js', 'viewer.js', 'pad.js', 'plans.js', 'samples.js', 'studio.js', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const SHELF = 'maquette-4';
+const FILES = ['./', 'index.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'logo.js', 'vendor/geologica-latin.woff2', 'vendor/three-0.170.0.js', 'trace.js', 'paper.js', 'engine.js', 'viewer.js', 'pad.js', 'cad.js', 'fit.js', 'scan.js', 'plans.js', 'form.js', 'styles.js', 'skin.js', 'house.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', 'works.js', 'rays.js', 'place.js', 'walk.js', 'home.js', 'reader.js', 'samples.js', 'homes.js', 'studio.js', 'app.js', 'manifest.json',
+  'styles/quiet.jpg', 'styles/court.jpg', 'styles/grove.jpg', 'styles/cast.jpg', 'styles/kiln.jpg', 'styles/noir.jpg', 'styles/garden.jpg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELF).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(all => Promise.all(all.filter(k => k.startsWith('maquette-') && k !== SHELF).map(k => caches.delete(k)))).then(() => self.clients.claim())));

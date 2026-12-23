@@ -337,6 +337,7 @@ const Engine = (() => {
     }
 
     tick(t) {
+      if (this.asleep) { this.last = t; return; }
       const gap = t - this.last, dt = Math.min(.05, gap / 1000 || .016); this.last = t; if (!this.s) return;
       let shape = false; const d = this.liftTo - this.lift;
       if (Math.abs(d) > .0004) { const was = this.lift; if (calm()) this.lift = this.liftTo; else if (this.intro) { this.intro.t += dt / this.intro.d; const k = clamp(this.intro.t); this.lift = mix(this.intro.from, this.liftTo, ease(k)); if (k >= 1) { this.lift = this.liftTo; this.intro = null; } } else this.lift += d * (1 - Math.exp(-dt * 9)); if (!this.fly && !this.inside) this.reframe(was, this.lift); shape = true; } else if (d) { this.lift = this.liftTo; this.intro = null; shape = true; }

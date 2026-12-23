@@ -304,11 +304,11 @@ const Trace = (() => {
   const within = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if ((poly[i][1] > pt[1]) !== (poly[j][1] > pt[1]) && pt[0] < (poly[j][0] - poly[i][0]) * (pt[1] - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c; return c; };
 
   // Field to solid shapes: [{outer, holes, box, area}]
-  function shapes(f, w, h, { tol = .32, minArea = 12, step } = {}) {
+  function shapes(f, w, h, { tol = .32, minArea = 12, step, bend = true } = {}) {
     const outer = [], holes = [];
     for (const raw of loops(f, w, h)) {
       const s = areaOf(raw); if (Math.abs(s) < minArea) continue;
-      const p = curve(sharpen(reduce(raw, tol)), step); if (p.length < 3) continue;
+      const q = sharpen(reduce(raw, tol)), p = bend ? curve(q, step) : q; if (p.length < 3) continue;
       (s > 0 ? outer : holes).push(p);
     }
     const res = outer.map(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of p) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); } return { outer: p, holes: [], box: [x0, y0, x1, y1], area: Math.abs(areaOf(p)) }; }).sort((a, b) => a.area - b.area);
@@ -506,6 +506,6 @@ const Trace = (() => {
     return g;     // height squared, so slopes stay smooth right up to the rim
   }
 
-  return { read, guess, stack, plan, puff, sheetField, shapes, soften, coverage, pieces, distance, areaOf, oklab, fromLab, labOf, VOID };
+  return { read, guess, stack, plan, hollow, puff, sheetField, shapes, soften, coverage, pieces, distance, areaOf, oklab, fromLab, labOf, VOID };
 })();
 if (typeof module !== 'undefined') module.exports = Trace;

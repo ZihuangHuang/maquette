@@ -8,7 +8,12 @@ const Plans = (() => {
   class Letters { async fetch({ name }) { await bring(LETTERS); const t = self.pdfLetters[name]; if (!t) throw new Error('No table for ' + name); return { cMapData: Uint8Array.from(atob(t), c => c.charCodeAt(0)), compressionType: 1 }; } }
 
   // The system may let a person pick a file and still keep the browser from reading it. WeChat's own folder on a Mac is like that.
-  async function bytes(file) { let b; try { b = await file.arrayBuffer(); } catch (e) { throw fault('blocked', e); } if (!b.byteLength) throw fault('damaged'); return b; }
+  // Each of these reads by a different road, so one may get through where another is refused.
+  const ROADS = [f => f.arrayBuffer(), f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsArrayBuffer(f); }), f => new Response(f.stream()).arrayBuffer(), async f => { const u = URL.createObjectURL(f); try { return await (await fetch(u)).arrayBuffer(); } finally { URL.revokeObjectURL(u); } }];
+  async function bytes(file) {
+    let b = null, last; for (const rest of [0, 350, 900]) { if (rest) await new Promise(r => setTimeout(r, rest)); for (const go of ROADS) { try { b = await go(file); } catch (e) { last ||= e; } if (b) break; } if (b) break; }
+    if (!b) throw fault('blocked', last); if (!b.byteLength) throw fault('damaged'); return b;
+  }
 
   // Drawing programs often store lettering one character at a time, some as look-alike symbols. Put each line back together.
   function joined(items) {
@@ -29,13 +34,17 @@ const Plans = (() => {
     return {
       name: file.name, count: doc.numPages,
       // box is the part to draw, as fractions of the page
-      async draw(n, long, box = [0, 0, 1, 1]) {
+      // bare leaves the lettering off, so that a plan can be read without words lying over the furniture
+      async draw(n, long, box = [0, 0, 1, 1], bare = false) {
         try {
           const p = await doc.getPage(n), v = p.getViewport({ scale: 1 }), w = box[2] * v.width, h = box[3] * v.height, k = long / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(8, Math.round(w * k)); c.height = Math.max(8, Math.round(h * k));
+          const x = c.getContext('2d', { willReadFrequently: true }); if (bare) x.fillText = x.strokeText = () => {};
           // Drawn as for print, because drawing for the screen stops while the page is in the background.
-          await p.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: p.getViewport({ scale: k, offsetX: -box[0] * v.width * k, offsetY: -box[1] * v.height * k }), intent: 'print', background: '#fff' }).promise; return c;
+          await p.render({ canvasContext: x, viewport: p.getViewport({ scale: k, offsetX: -box[0] * v.width * k, offsetY: -box[1] * v.height * k }), intent: 'print', background: '#fff' }).promise; return c;
         } catch (e) { throw fault('page', e); }
       },
+      // every line on the page exactly as drawn, in metres at a scale of 1:by, with its layer
+      lines: (n, by) => Cad.lines(doc, n, by, self.pdfjsLib.OPS),
       // The name written under the drawing, such as 一层平面图 or Ground floor plan
       async title(n) { const t = (await text(n)).map(i => ({ s: i.s.trim().replace(/\s*1\s*[:∶]\s*\d+\s*$/, ''), h: i.h })).filter(i => i.s.length < 32 && /[平立剖]面图?$|平面布置图|[^\s]图$|\b(plan|elevation|section)s?\b/i.test(i.s)).sort((a, b) => b.h - a.h)[0]; return t ? t.s : ''; },
       // How wide the page is in reality, from the scale written most often on it
