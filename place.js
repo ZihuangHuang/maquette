@@ -57,7 +57,7 @@ const Place = (() => {
     vec3 col = dif*E + en*(F0*k.x + k.y)*mix(.6, 1., occ) + sun*max(0., nl)*ggx(N, V, uSunD, max(s.r, .06), F0); col += s.sheen*s.c*E*pow(1. - nv, 3.)*.9;
     if (s.e > 0.) { float on = s.e < .6 ? .5 + .5*lit : lit; col = mix(col, s.c*s.e*(.12 + on)*mix(mix(.4, .75, uLampOn), 1., nv), clamp(.15 + on, 0., 1.)); }
     if (uGrow < 900.) { float g = 1. - smoothstep(0., .035, uGrow - vQ.y); col += uAccent*g*1.4*uEdge; } if (abs(e) < uSweepW) col += uAccent*(1. - abs(e)/uSweepW)*2.;
-    float dist = length(vP - cameraPosition), hz = 1. - exp(-pow(max(0., dist - uNear)/uFar, 1.25)); if (cls > .5) col = mix(col, dome(vec3(-V.x, .02, -V.z), .3)*2.1, hz); if (!(col.r + col.g + col.b >= 0.)) col = vec3(0); if (uSel > 0. && vI.z > 7.5) col += uSel*vec3(1., .7, .58)*(dot(E, vec3(.333)) + .02)*(.17 + .8*pow(1. - nv, 2.)); o = vec4(min(col, vec3(60.)), indoor ? 1. : .5);
+    if (cls > .5) { vec4 h = mist(V, max(0., length(vP - cameraPosition) - uNear)/uFar); col = mix(col, h.rgb, h.a); } if (!(col.r + col.g + col.b >= 0.)) col = vec3(0); if (uSel > 0. && vI.z > 7.5) col += uSel*vec3(1., .7, .58)*(dot(E, vec3(.333)) + .02)*(.17 + .8*pow(1. - nv, 2.)); o = vec4(min(col, vec3(60.)), indoor ? 1. : .5);
   }`.replace('uniform vec4 uCut, uSweep;', 'uniform vec4 uCut, uSweep; uniform vec2 uMid;');
   // leaves, grass and distant trees: many small cards, so as little work as possible for each
   const LEAF = Skin.LEAVES + Skin.SKY + LIGHT + `
@@ -69,7 +69,7 @@ const Place = (() => {
     float e = dot(vP, uSweep.xyz) - uSweep.w; int id = int(vI.x + .5), R = e > 0. ? 6 : 0; vec3 A = texelFetch(uMat, ivec2(id, R), 0).rgb, B = texelFetch(uMat, ivec2(id, R + 1), 0).rgb; float thin = texelFetch(uMat, ivec2(id, R + 5), 0).z; vec3 k = mix(A, B, clamp(lf.z, 0., 1.)*.55 + .22)*tint; k = mix(k, vec3(.74), uPlain);
     vec4 a = vA; vec3 b = vB, c = vC, sky0; bool indoor = cls < .5; if (cls > 3.5) { a = vec4(.85); b = c = vec3(0); } if (uBaked > 0.) sky0 = indoor ? mix(a.rgb, (a.a + (1. - a.a)*.34)*vec3(1.05, 1., .94), uOpen) : a.rgb; else { sky0 = vec3(.62 + .38*N.y)*(indoor ? .75 : 1.); b = vec3(0); c = vec3(.12); }
     float nl = dot(N, uSunD), sh = uSunC.r > 0. ? sunLeaf(vP) : 0.; vec3 sun = uSunC*sh, E = sky0*uSkyE + b*uLampC*lampAt(vI.y) + c*uSunC + sun*(max(0., nl*.85 + .15) + max(0., .25 - nl)*thin*vec3(.95, 1.1, .5)); vec3 col = k*E + uSkyE*sky0*(1. - uPlain)*.035*pow(1. - abs(dot(N, V)), 2.);
-    if (uGrow < 900.) col += uAccent*(1. - smoothstep(0., .035, uGrow - vQ.y))*1.4*uEdge; if (abs(e) < uSweepW) col += uAccent*(1. - abs(e)/uSweepW)*2.; if (cls > .5) col = mix(col, dome(vec3(-V.x, .02, -V.z), .3)*2.1, 1. - exp(-pow(max(0., dist - uNear)/uFar, 1.25))); if (uSel > 0. && vI.z > 7.5) col += uSel*vec3(1., .7, .58)*(dot(uSkyE, vec3(.333))*.2 + .02); o = vec4(min(col, vec3(60.)), cover*here); }`;
+    if (uGrow < 900.) col += uAccent*(1. - smoothstep(0., .035, uGrow - vQ.y))*1.4*uEdge; if (abs(e) < uSweepW) col += uAccent*(1. - abs(e)/uSweepW)*2.; if (cls > .5) { vec4 h = mist(V, max(0., dist - uNear)/uFar); col = mix(col, h.rgb, h.a); } if (uSel > 0. && vI.z > 7.5) col += uSel*vec3(1., .7, .58)*(dot(uSkyE, vec3(.333))*.2 + .02); o = vec4(min(col, vec3(60.)), cover*here); }`;
   const WATER = Styles.id('water'), GLASS = Skin.SKY + LIGHT + MIRROR + `
   uniform sampler2DArray uTex; uniform vec2 uWind; uniform vec3 uSkyE;
   in vec3 vP, vQ, vN; in vec2 vU, vL; flat in vec4 vI; in vec4 vT, vA; in vec3 vB, vC; out vec4 o; uniform vec3 cameraPosition; uniform vec4 uCut; uniform float uGrow; uniform vec3 uRoomC;

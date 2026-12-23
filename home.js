@@ -181,11 +181,13 @@ const Home = (() => {
     const busy = go2 || dirty > 0 || t < awake, W = S.U.uWind.value; if (busy) stirred = t; const blow = !calm() && t - stirred < 5000 ? 1 : 0; W.y = Math.abs(blow - W.y) < .01 ? blow : W.y + (blow - W.y) * Math.min(1, dt * 1.6);
     if (busy || W.y > 0 && t - drawn > (S.small ? 60 : 30)) { if (go2) wake(300); if (busy) pace(t - drawn, t); drawn = t; dirty = Math.max(0, dirty - 1); if (busy) S.draw(t); else S.breathe(t); tags(); Swap.follow(); on.frame?.(t); } else if (!W.y && lit0) S.develop();
   }
-  const beat = { n: 0, sum: 0, top: 9, good: 0, q: 0 };
+  // How finely the moving picture is drawn follows how fast this device can draw it. The middle gap of a run of pictures counts, so that
+  // one hitch does not; a sharpness that proved too much is left alone for a while, not for good.
+  const beat = { gaps: [], top: 9, good: 0, full: false };
   function pace(gap, t) {
-    if (gap > 160 || gap < 2 || filming || shooting || two || cover || tw.some(q => q.name === 'grow')) { beat.n = beat.sum = 0; return; } beat.sum += gap; if (++beat.n < 20) return; const ms = beat.sum / beat.n, q = S.quick || (S.small ? 1.1 : 1.3), full = !!(gen || L?.jobs.length); beat.n = beat.sum = 0; S.ms = ms;
-    if (ms > (full ? 46 : 29)) { beat.good = 0; if (q > .62) { beat.top = Math.min(beat.top, q); S.tempo(beat.q = Math.max(.6, q * clamp(Math.sqrt(21 / ms), .68, .92))); } }
-    else if (ms < 19.5 && !full && ++beat.good >= 2) { beat.good = 0; const to = Math.min(q * 1.14, beat.top * .93, S.small ? 1.7 : 1.8, S.dpr); if (to > q * 1.03) S.tempo(beat.q = to); }
+    if (gap > 160 || gap < 2 || filming || shooting || two || cover || tw.some(q => q.name === 'grow')) { beat.gaps.length = 0; return; } beat.gaps.push(gap); if (beat.gaps.length < 21) return; const base = S.small ? 1.1 : 1.3, ms = beat.gaps.sort((a, b) => a - b)[10], late = beat.gaps[16], full = !!(gen || L?.jobs.length); beat.gaps.length = 0; S.ms = ms; if (beat.full && !full) { beat.top = 9; beat.good = 0; if (S.quick < base) S.tempo(base); beat.full = false; return; } beat.full = full; const q = S.quick || base; // light being worked out slows everything for a while: that says nothing about what comes after
+    if (ms > (full ? 46 : 27) || !full && late > 31 && ms > 18) { beat.good = 0; if (q > .7) { if (!full) beat.top = q; S.tempo(Math.max(.7, q * (ms > 45 ? .72 : .88))); } }
+    else if (ms < 19.5 && !full && ++beat.good >= 2) { beat.top *= 1.012; const to = Math.min(q * 1.1, beat.top * .95, S.small ? 1.7 : 1.8, S.dpr); if (to > q * 1.02) { beat.good = 0; S.tempo(to); } }
   }
   function progress() { const p = gen ? 0 : L ? L.progress : 0; lit = L?.ready && !L.jobs.length ? 1 : p; ui.light.hidden = lit === 1 || !S.U.uBaked.value; ui.light.style.setProperty('--p', p); if (S.U.uBaked.value && !live) { live = true; } }
 
