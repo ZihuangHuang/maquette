@@ -9,10 +9,10 @@ BIT = 30000
 # when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands. LATE comes after all of those
 PACKS = [('engine', 1, ['vendor/three-core.js']),
          ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js']),
-         ('build', 1, ['house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js']),
+         ('build', 1, ['hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js']),
          ('show', 1, ['skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
          ('rays', 3, ['rays.js']),
-         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'samples.js', 'studio.js', 'app.js']),
+         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
          ('eyes', 2, ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'])]
 LATE = {'eyes'}
 LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0, 'nice_len': 273, 'mf': lzma.MF_BT4, 'depth': 1000, 'mode': lzma.MODE_NORMAL}]

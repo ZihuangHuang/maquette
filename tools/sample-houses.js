@@ -1,7 +1,7 @@
 /* tools/sample-houses.js: draws the sample houses and writes homes.js. Run from the app's folder: node tools/sample-houses.js
    Each plan is set out in metres, x to the right and y down the sheet, and read by the same code that reads people's drawings. */
 const vm = require('vm'), fs = require('fs'), c = vm.createContext({ console, performance, Math, structuredClone, btoa, atob, setTimeout }); c.self = c; c.document = {}; const load = f => vm.runInContext(fs.readFileSync(f, 'utf8').replace(/^const (\w+) =/m, 'var $1 ='), c, { filename: f });
-['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js'].forEach(load); const { Cad, Fit, Scan, Dress, Styles } = c, E = .24, I = .12, M = 3.2, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js'].forEach(load); const { Cad, Fit, Scan, Dress, Styles } = c, E = .24, I = .12, M = 3.2, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 const PLANS = [{
   id: 'garden', name: 'Garden house', title: 'Garden house', hour: 9.2, floors: [
