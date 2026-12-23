@@ -161,6 +161,8 @@ const Engine = (() => {
     constructor(canvas) {
       this.canvas = canvas; this.parts = []; this.layers = []; this.mode = 'turn'; this.lift = 0; this.liftTo = 1; this.on = {}; this.maxN = 110; this.quality = 1; this.slow = 0;
       const r = this.r = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+      // a phone may take the graphics away for a while: what had been drawn into them is made anew once they are back
+      canvas.addEventListener('webglcontextlost', () => { this.gone = setTimeout(() => this.on.lost?.(), 2500); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(this.gone); setTimeout(() => { this.studio(); this.targets(this.pw, this.ph); r.shadowMap.needsUpdate = true; this.moved = 3; this.on.back?.(); }); });
       r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.NoToneMapping; r.info.autoReset = true;
       this.float = r.extensions.has('EXT_color_buffer_float') ? T.FloatType : T.HalfFloatType;
       this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(26, 1, .05, 400); this.cam.position.set(0, 30, .01);
