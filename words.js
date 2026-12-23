@@ -34,7 +34,8 @@ const Words = (() => {
 
     // the model on its stage
     'Flat': '平铺', 'Built': '立起', 'Apart': '拆开', 'Flat, built or apart': '平铺、立起或拆开', 'Turn': '旋转', 'Pick up': '拿起', 'What dragging does': '拖动时的作用', 'Scatter': '打散', 'Put back': '复原', 'Step inside': '走进去', 'Step out': '走出来',
-    'Drag to look around. Press the floor to walk there.': '拖动可环顾四周，点地面就走过去。',
+    'Drag to look around. Press the floor to walk there.': '拖动可环顾四周，点地面就走过去。', 'Drag to turn the house. Press a window to step inside.': '拖动可以转动房子，点一下窗户就能走进去。',
+    'Drag to look around. Tap the floor or use the stick to walk.': '拖动可以环顾四周；点地面，或用左下角的摇杆走动。', 'Look by moving the phone': '转动手机来环顾四周', 'Move to look': '转动看', 'Your phone did not allow this. You can still drag to look around.': '手机没有允许这项功能，仍然可以拖动来环顾四周。', 'This phone does not share its movement here. You can still drag to look around.': '这台手机在这里没有提供转动数据，仍然可以拖动来环顾四周。',
     'Run your pointer over the pins. Drag to turn.': '在针面上划过试试，拖动可旋转。',
     'Drag a piece off. Let go near its place and it snaps back.': '把部件拖下来，在原位附近松手会自动归位。',
     'Drag to turn. Press a piece to lift it.': '拖动可旋转，点一下部件会把它抬起。',

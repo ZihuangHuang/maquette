@@ -83,7 +83,7 @@ const Swap = (() => {
     else L = [head(zh() ? sel.fam.zh : sel.fam.en, sel.reach === 'house' ? tr('Whole house') : roomName(sel.room), 1), sel.room && sel.fam.reach !== 'house' ? scope(sel, 'This room') : null, row(sel.slot, sel), foot(sel)];
     { const a = L.shift(), z = L.pop(), body = el('div', { class: 's-body' }, L.filter(Boolean)); box.replaceChildren(...[a, body, z].filter(Boolean)); } box.dataset.for = now; box.querySelectorAll('[data-row]').forEach(e => { if (keep[e.dataset.row]) e.scrollLeft = keep[e.dataset.row]; else { const c = e.querySelector('[aria-checked=true]'); if (c && e.scrollWidth > e.clientWidth) e.scrollLeft = c.offsetLeft - e.clientWidth / 2 + 24; } }); if (was === now) box.querySelector('.s-body').scrollTop = top; aside(); follow(); }
   // the picture slides aside, so that the panel covers as little as it can
-  function aside() { if (!on) return; const S = h.S, narrow = innerWidth <= 860, r = box.getBoundingClientRect(), c = h.ui.c.getBoundingClientRect(); h.slide(narrow ? 0 : (r.width + 16) / 2, narrow ? Math.max(0, S.h / 2 - (70 + r.top - c.top) / 2) : 0); }
+  function aside() { if (!on) return; const S = h.S, r = box.getBoundingClientRect(), c = h.ui.c.getBoundingClientRect(), narrow = r.width > c.width * .7; h.slide(narrow ? 0 : (r.width + 16) / 2, narrow ? Math.max(0, S.h / 2 - (70 + r.top - c.top) / 2) : 0); }
   function follow() { if (!dot || !on) return; const p = sel?.at && h.S.project(sel.at); dot.hidden = !p; if (p) dot.style.transform = `translate(${p[0]}px,${p[1]}px)`; }
 
   function set(v) { if (on === v || v && !h.H) return; on = v; sel = null; if (v) { Versus.set(false); h.leave(); } else { h.S.U.uSel.value = 0; h.S.mark(null); h.slide(0, 0); if (due) later(); } draw(); h.chrome(); h.wake(400); }

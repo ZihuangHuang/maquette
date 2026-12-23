@@ -2,7 +2,7 @@
 :root{color-scheme:light dark;--stage:#f3b7a4;--on:#1b1216;--accent:#c22a63;--on-accent:#fff;--base:light-dark(#fff,#141114);--ink:light-dark(#1c1519,#f6f1f2);--panel:color-mix(in oklab,var(--stage) 13%,var(--base));--field:color-mix(in oklab,var(--ink) 8%,var(--panel));--line:color-mix(in oklab,var(--ink) 16%,var(--panel));--soft:color-mix(in oklab,var(--ink) 68%,var(--panel));--act:light-dark(color-mix(in oklab,var(--accent) 82%,#000),color-mix(in oklab,var(--accent) 70%,#fff))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;height:100dvh}html{background:var(--stage)}
+html,body{height:100%;height:100dvh;overscroll-behavior:none}html{background:var(--stage)}
 body{margin:0;background:var(--stage);color:var(--ink);font:400 15px/1.45 Geologica,"Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
