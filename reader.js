@@ -8,8 +8,9 @@ const Reader = (() => {
   const work = (q, tell) => { let out = null; return Works.run('read', q, (what, d) => { if (what === 'say') tell(Array.isArray(d) ? () => Words.t(...d) : d); else if (what === 'plan') out = d; }).then(whole => whole ? out : undefined); };
   // A building has rooms with ways in and light coming in. A logo made of thick strokes has none of that.
   const sure = r => !!(r && (r.exact ? r.rooms > 0 : r.rooms > 1 && (r.score > .62 && r.doors + r.wins > 1 || r.score > .42 && r.named > 1 || r.score > .8 && r.framed || r.score > .86 && r.rooms > 2) || r.rooms === 1 && r.score > .7 && r.doors && r.wins));
-  // What the trained look found counts as a plan when it saw walls clearly and there is a way in, light, or a room with a name.
-  const plain = r => !!(r && r.seen && r.rooms > 0 && r.score > .62 && (r.doors + r.wins > 0 || r.named > 0));
+  // What the trained look found counts as a plan when something only plans have is there too: a room with a name, distances that add up,
+  // or doors that swing alike. A poster or a map has none of those
+  const plain = r => !!(r && r.seen && r.rooms > 0 && r.score > .5 && (r.named > 0 || ['told', 'numbers', 'doors'].includes(r.size)));
   // which parts of a reading are guesses, so that the person can be told
   const doubts = r => r.seen ? [r.size === 'walls' || r.size === 'doors' && r.doors < 4 ? 'size' : '', r.score < .8 ? 'walls' : ''].filter(Boolean) : r.exact ? [] : ['walls'];
   // the trained nets come last of all when the app is opened for the first time
@@ -30,7 +31,7 @@ const Reader = (() => {
       tell(N > 1 ? () => Words.t('Reading page {n} of {m}…', { n: a.n, m: N }) : 'Reading the drawing…'); const g = a.g || { w: 0, text: [] }, by = a.by || usual, wide = by ? g.w * Math.max(1, g.h / g.w) : 0, long = Math.round(Math.min(hand() ? 3000 : list.length > 2 ? 4000 : 5200, Math.max(2600, wide / .0125))), c = await B.draw(a.n, long, undefined, true), m = g.w / c.width || 1;
       sheets.push({ img: pixels(c), mpp: by ? m : null, text: g.text.map(t => ({ s: t.s, a: t.a.map(v => v / m), b: t.b.map(v => v / m), h: t.h / m })), name: a.t }); c.width = c.height = 8; if (eye) { await nap(); continue; } const p = small(await B.draw(a.n, hand() ? 1600 : 2600)); papers.push({ c: p.c, k: p.c.width / sheets[sheets.length - 1].img.width }); await nap();
     }
-    const r = await work({ sheets, large: hand() ? 1600 : 2400 }, tell); return r === undefined ? r : r && { ...r, papers: r.papers ? r.papers.map(canvas) : papers, sure: r.seen ? plain(r) : sure(r), doubt: doubts(r) };
+    const r = await work({ sheets, large: hand() ? 1600 : 2400 }, tell); return r === undefined || r?.not ? r : r && { ...r, papers: r.papers ? r.papers.map(canvas) : papers, sure: r.seen ? plain(r) : sure(r), doubt: doubts(r) };
   }
 
   // ---------- pictures ----------
@@ -44,7 +45,7 @@ const Reader = (() => {
   // o: { svg: its text, metres: real width if known, photo: true for a picture of paper, any: take whatever is found }
   async function picture(url, tell, o = {}, show) {
     tell('Reading the drawing…'); const most = hand() ? 2600 : 3400, L = o.svg ? lettered(o.svg) : null, shown = await drawn(url, most), c = L?.url ? await drawn(L.url, most) : shown, text = (L?.text || []).map(t => ({ s: t.s, a: [t.a[0] * c.width, t.a[1] * c.height], b: [t.b[0] * c.width, t.b[1] * c.height], h: t.h * c.width })); show?.(shown); await nap(30); const tries = [];
-    if (await arrived(tell)) { const r = await work({ sheets: [{ img: pixels(c), mpp: o.metres ? o.metres / c.width : null, text, name: '' }], large: hand() ? 1600 : 2400 }, tell); if (r === undefined) return r; if (plain(r)) return { ...r, papers: r.papers.map(canvas), sure: true, doubt: doubts(r) }; }
+    if (await arrived(tell)) { const r = await work({ sheets: [{ img: pixels(c), mpp: o.metres ? o.metres / c.width : null, text, name: '' }], large: hand() ? 1600 : 2400 }, tell); if (r === undefined || r?.not) return r; if (plain(r)) return { ...r, papers: r.papers.map(canvas), sure: true, doubt: doubts(r) }; }
     // A sheet of paper lying on a table is found and straightened first.
     if (!o.svg) { const s = small(c, 340), q = Paper.find(pixels(s.c)); if (q) { const a = Math.abs(q.reduce((t, p, i) => { const n = q[(i + 1) % 4]; return t + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2; if (a > .15 && a < .955) { const im = pixels(c), z = Paper.size(q, c.width, c.height, Math.min(most, Math.max(c.width, c.height))), f = Paper.flatten(im, q, ...(Array.isArray(z) ? z : [z.w ?? z.width, z.h ?? z.height])), k = blank(f.width, f.height); k.getContext('2d').putImageData(new ImageData(f.data, f.width, f.height), 0, 0); tries.push({ c: k, text: [], flat: true }); } } }
     tries.push({ c, text }); let best = null;
