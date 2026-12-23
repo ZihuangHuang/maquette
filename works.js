@@ -1,8 +1,8 @@
 /* works.js: the heavy work, done beside the page so that nothing on it stutters: raising a house, preparing its light and
    reading a drawing. Where a page may not have helpers, the same work is done in the page itself, a little at a time. */
-if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-0.170.0.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'house.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js');
+if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-0.170.0.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js');
 const Works = (() => {
-  const W = 2048, NEED = ['vendor/three-0.170.0.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'house.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', 'works.js'];
+  const W = 2048, NEED = ['vendor/three-0.170.0.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', 'works.js'];
 
   // ---------- a tree of boxes over all triangles, so a ray only looks where it needs to ----------
   // one tree for each storey: an upper floor can be left out while you look into the one below

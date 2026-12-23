@@ -28,5 +28,6 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Turn artwork into a house | `art.js` |
 | Name and furnish rooms, fill in what is missing | `fit.js`, `mend.js` |
 | Build the house, its rooms and garden | `house.js`, `rooms.js`, `garden.js`, `dress.js`, `form.js` |
+| Compose the facade: terrace roof, entrance, window panels | `front.js` |
 | Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
 | Show it and walk through it | `place.js`, `walk.js`, `home.js` |

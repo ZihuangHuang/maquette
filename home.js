@@ -62,7 +62,7 @@ const Home = (() => {
     return { t, az, el: elev, d, fov };
   }
   // the side with the most glass and terraces, seen a little from the corner, with the sun on it
-  function hero() { const b = H.box, wide = S.w > S.h; H.front ??= House.facing(H, H.north || 0); if (P.D.art) return fit([b[0], P.D.ground, b[2], b[3], b[4], b[5]], turn(H.front), .62, wide ? 27 : 38, wide ? .74 : .9); return fit([b[0] - .5, P.D.ground, b[2] - .5, b[3] + .5, b[4], b[5] + .5], turn(H.front), H.F.length > 2 ? -.01 : .02, wide ? 27 : 38, wide ? .7 : .9); }
+  function hero() { const b = H.box, wide = S.w > S.h; H.front ??= House.facing(H, H.north || 0); if (P.D.art) return fit([b[0], P.D.ground, b[2], b[3], b[4], b[5]], turn(H.front), .62, wide ? 27 : 38, wide ? .74 : .9); const q = House.boxOf(H.F.flatMap(f => [...f.foot, ...f.terr.map(t => t.p)].flatMap(s => s[0]))), e = 1.1, B = [Math.max(b[0], q[0] - e) - .5, P.D.ground, Math.max(b[2], q[1] - e) - .5, Math.min(b[3], q[2] + e) + .5, b[4], Math.min(b[5], q[3] + e) + .5]; return fit(B, turn(H.front), H.F.length > 2 ? -.01 : .02, wide ? 27 : 38, wide ? .7 : .9); }
   const go = (v, secs = 1.2, then) => { const a = S.view, f = { t: a.t.clone(), az: a.az, el: a.el, d: a.d, fov: a.fov }, da = turn(v.az - f.az); want = null; if (calm()) secs = 0; tween('cam', secs, t => { const e = ease(t); a.t.lerpVectors(f.t, v.t, e); a.az = f.az + da * e; a.el = mix(f.el, v.el, e); a.d = 1 / mix(1 / f.d, 1 / v.d, e); a.fov = mix(f.fov, v.fov, e); }, then); };
   const home = (secs = 1.3) => { S.view.eye = null; go(hero(), secs, () => { spin = 1; }); };
   let want = null;
