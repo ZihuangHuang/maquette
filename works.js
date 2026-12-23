@@ -78,7 +78,7 @@ const Works = (() => {
   // every array goes over whole instead of being copied
   const goods = (o, out = new Set(), seen = new Set()) => { if (!o || typeof o !== 'object' || seen.has(o)) return out; seen.add(o); if (ArrayBuffer.isView(o)) { out.add(o.buffer); return out; } if (Array.isArray(o) && typeof o[0] === 'number') return out; for (const k in o) goods(o[k], out, seen); return out; };
   if (typeof document === 'undefined') {
-    let now = 0; self.onmessage = async e => { const { id, kind, q } = e.data; now = id; if (!kind) return; try { for (const r of JOBS[kind](q)) { if (r) self.postMessage({ id, what: r[0], data: r[1] }, r[0] === 'say' ? [] : [...goods(r[1])]); await new Promise(f => { const c = new MessageChannel(); c.port1.onmessage = f; c.port2.postMessage(0); }); if (now !== id) return; } self.postMessage({ id, what: 'done' }); } catch (x) { self.postMessage({ id, what: 'fault', data: String(x && x.stack || x) }); } }; self.postMessage({ what: 'ready' }); return {};
+    let now = 0, next = null; const gate = new MessageChannel(), turn = () => new Promise(f => { next = f; gate.port2.postMessage(0); }); gate.port1.onmessage = () => { const f = next; next = null; f?.(); }; self.onmessage = async e => { const { id, kind, q } = e.data; now = id; if (!kind) return; try { for (const r of JOBS[kind](q)) { if (r) self.postMessage({ id, what: r[0], data: r[1] }, r[0] === 'say' ? [] : [...goods(r[1])]); await turn(); if (now !== id) return; } self.postMessage({ id, what: 'done' }); } catch (x) { self.postMessage({ id, what: 'fault', data: String(x && x.stack || x) }); } }; self.postMessage({ what: 'ready' }); return {};
   }
 
   // ---------- in the page ----------
@@ -89,7 +89,7 @@ const Works = (() => {
     try { const own = [...document.querySelectorAll('script[data-file]')], text = n => own.find(s => s.dataset.file === n)?.textContent, have = [...NEED, ...(see ? SEE : []), 'works.js'].filter(text); w = new Worker(own.length ? URL.createObjectURL(new Blob(have.map(n => text(n) + '\n;\n'), { type: 'text/javascript' })) : see ? 'works.js?see' : 'works.js'); w.sees = see; w.onerror = e => { e.preventDefault?.(); lost(); }; w.onmessage = e => { const { id, what, data } = e.data; if (what === 'ready') { ready = true; return; } if (live && id === live.id) tell(live, what, data); }; me = w; setTimeout(lost, 9000); } catch { dead = true; w = null; } return w;
   }
   // building a house leaves a lot of memory behind. A phone needs it for the light, so its helper is replaced by a new one
-  const fresh = () => { if (!w || !ready || typeof Care === 'undefined' || !Care.level) return; w.terminate(); w = null; ready = false; setTimeout(helper, 3000); };
+  const fresh = () => { if (!w || !ready || typeof Care === 'undefined' || !Care.level) return; w.terminate(); w = null; ready = false; setTimeout(() => { if (!w) helper(); }, 3000); };
   const tell = (job, what, data) => { if (what === 'done') { live = null; if (job.kind === 'raise') fresh(); job.ok(true); } else if (what === 'fault') { live = null; job.no(new Error(data)); } else job.on(what, data); };
   // the same work in the page, in turns with everything else
   async function here(job) { let t = performance.now(); try { for (const r of JOBS[job.kind](job.q)) { if (live !== job) return; if (r) job.on(r[0], r[1]); if (performance.now() - t > 12) { await new Promise(f => setTimeout(f, 0)); t = performance.now(); } } if (live === job) tell(job, 'done'); } catch (x) { tell(job, 'fault', String(x && x.stack || x)); } }

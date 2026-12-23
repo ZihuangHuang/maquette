@@ -1,7 +1,7 @@
 /* care.js: how gently this device has to be treated. A phone shuts its 3D graphics down when a page asks too much of them. This
    remembers how far a device could go, so that the next start is a step gentler, and says what to do when nothing helps. */
 const Care = (() => {
-  const KEY = 'maquette.care', REV = 15, DAY = 864e5, tr = (t, o) => Words.t(t, o);
+  const KEY = 'maquette.care', REV = 16, DAY = 864e5, tr = (t, o) => Words.t(t, o);
   const hand = () => Math.min(screen.width, screen.height) < 820 || matchMedia('(pointer: coarse)').matches, wechat = () => /MicroMessenger/i.test(navigator.userAgent);
   // 0: everything. 1: every phone: the light is worked out by the processor, not by the graphics chip. 2: a smaller picture with
   // fewer details. 3: the least a house can be shown with.
