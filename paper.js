@@ -62,7 +62,7 @@ const Paper = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let R = 0, G = 0, B = 0;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const u = inset + (x + (i + .5) / n) / W * (1 - 2 * inset), v = inset + (y + (j + .5) / n) / H * (1 - 2 * inset), z = g * u + k * v + 1, X = clamp((a * u + b * v + p[0][0]) / z, 0, w - 1.001), Y = clamp((d * u + e * v + p[0][1]) / z, 0, h - 1.001);
+        const u = inset + (x + (i + .5) / n) / W * (1 - 2 * inset), v = inset + (y + (j + .5) / n) / H * (1 - 2 * inset), z = g * u + k * v + 1, X1 = (a * u + b * v + p[0][0]) / z, Y1 = (d * u + e * v + p[0][1]) / z, X = X1 < 0 ? 0 : X1 > w - 1.001 ? w - 1.001 : X1, Y = Y1 < 0 ? 0 : Y1 > h - 1.001 ? h - 1.001 : Y1;
         const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, i0 = (y0 * w + x0) * 4, i1 = i0 + (x0 < w - 1 ? 4 : 0), i2 = i0 + (y0 < h - 1 ? w * 4 : 0), i3 = i2 + (x0 < w - 1 ? 4 : 0), A = (1 - fx) * (1 - fy), C = fx * (1 - fy), D = (1 - fx) * fy, E = fx * fy;
         R += s[i0] * A + s[i1] * C + s[i2] * D + s[i3] * E; G += s[i0 + 1] * A + s[i1 + 1] * C + s[i2 + 1] * D + s[i3 + 1] * E; B += s[i0 + 2] * A + s[i1 + 2] * C + s[i2 + 2] * D + s[i3 + 2] * E;
       }

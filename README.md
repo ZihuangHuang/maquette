@@ -27,6 +27,7 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Read a picture, a photo or a sketch | `paper.js`, `trace.js`, `scan.js` |
 | Turn artwork into a house | `art.js` |
 | Name and furnish rooms, fill in what is missing | `fit.js`, `mend.js` |
+| Correct what was misread | `edit.js` |
 | Build the house, its rooms and garden | `house.js`, `rooms.js`, `garden.js`, `dress.js`, `form.js` |
 | Compose the facade: terrace roof, entrance, window panels | `front.js` |
 | Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
