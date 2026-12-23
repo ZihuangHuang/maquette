@@ -20,6 +20,7 @@ const Words = (() => {
     'Raising the walls…': '正在砌墙…', 'Furnishing the rooms…': '正在布置房间…', 'Planting the garden…': '正在种植花园…', 'Changing the style…': '正在更换风格…', 'Filming the tour…': '正在拍摄导览…', 'Filming the tour, {n}%': '正在拍摄导览，{n}%',
     'The plan was read, but no house could be built from it. Try a clearer copy of the drawing. ({why})': '图纸读出来了，但没能建成房子。请换一份更清晰的图纸再试。（{why}）',
     'This plan could not be built. Undo the last change and try again.': '这个平面没能建成房子。请撤销上一步再试一次。',
+    'Walls rise while you draw on paper': '边在纸上画，墙边升起来', 'The camera is ready. Open the menu and press Live camera.': '摄像头已就绪。打开菜单，点“实时取景”。',
     'This browser cannot save films. Chrome, Edge and Safari can.': '这个浏览器无法保存影片，请使用 Chrome、Edge 或 Safari。', 'This device cannot show the furnished house, so here is the model studio.': '这台设备无法显示精装房子，所以打开了模型工作室。', 'There is not enough in this picture to build a house from.': '这张图片内容太少，做不成房子。',
     'Smooth white render, pale oak, thin floating edges': '细腻白墙、浅色橡木、轻薄挑檐', 'White walls, grey tile, walnut lattice and a moon gate': '白墙、灰瓦、胡桃木花格与月洞门', 'Cedar boards, deep thin eaves, moss and maple': '雪松木板、深远薄檐、青苔与枫树', 'Board-marked concrete, dark steel, walnut and leather': '木纹清水混凝土、深色钢材、胡桃木与皮革', 'Long hand-made brick, perforated screens, bronze frames': '手工长砖、镂空砖墙、青铜窗框', 'Dark stone, champagne metal and lines of light': '深色石材、香槟色金属与线形灯光',
     'Inside {title}. W, A, S and D walk, the arrow keys look around.': '在“{title}”里。按 W、A、S、D 行走，用方向键环顾四周。', '{title}, a house in 3D. Arrow keys turn it, plus and minus zoom.': '{title}，3D 房子。方向键旋转，加号和减号缩放。',

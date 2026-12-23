@@ -97,8 +97,12 @@
     // A quick rough model while the pen is down, then a fine one once it lifts.
     change(final) { clearTimeout(inkT); inkT = setTimeout(() => { raise(false); if (final) inkT = setTimeout(() => raise(true), 420); }, final ? 0 : Math.max(0, inkAt + Math.max(90, inkCost * 2.2) - performance.now())); },
     fresh() { const was = held(); shelve(); begin(); pad.open(null).then(() => { pad.draw(); raise(true); pad.say('Fresh sheet. ', () => el('button', { type: 'button', class: 'lnk', text: tr('Go back to the last one'), onclick: () => { id = was.id; S = renamed(was.S); pad.open(was.sheet).then(() => { pad.draw(); raise(true); }); } })); }); },
-    cancel() { const w = before; before = null; leave(); if (w) { ({ S, art, src, sheet, id } = w); geo = ''; past = []; next = []; apply(); clearTimeout(timer); rebuild(); hd.reset(); stage.reveal(S.view); draw(); } },
+    cancel() { const home = document.body.classList.contains('homeward'); away(); if (home) App.back(); },
+    // straight from the camera to the furnished house
+    async house() { const f = await pad.frame(); if (!f) { pad.say('Hold steady until the model appears.'); return; } away(); App.take(f, true); },
   });
+  // the sheet or the camera is put away, and the studio is as it was
+  function away() { const w = before; before = null; leave(); if (w?.S) { ({ S, art, src, sheet, id } = w); geo = ''; past = []; next = []; apply(); clearTimeout(timer); rebuild(); hd.reset(); stage.reveal(S.view); draw(); } else { sheet = null; id = null; sample('casa'); } }
   function begin() { shut(); id = fresh(); S = { ...structuredClone(BASE), ...structuredClone(SHEET), title: tr(SHEET.title) }; const n = Math.max(0, ...pieces.map(p => named(p.title)).map(t => t === S.title ? 1 : t.startsWith(S.title + ' ') ? +t.slice(S.title.length + 1) || 0 : 0)); if (n) S.title += ' ' + (n + 1); if (drawing) S.build = $('kinds').dataset.kind || S.build; sheet = Pad.blank(); past = []; next = []; }
   function raise(final) {
     if (!drawing || (final && pad.busy)) return; const t = performance.now(), shot = pad.picture(final ? 1000 : 460); if (final) shot.canvas = copy(shot).canvas; src = Engine.source(shot.img);
@@ -108,11 +112,11 @@
   // home: the drawing is meant to become a house, so walls rise while it is drawn
   async function sketch(how, file, home) {
     // The camera is asked for first, while nothing has changed yet. Claude may reload the page over the question.
-    let lens = null; if (how === 'camera') { if (asking) return; asking = true; const had = note; say('', 'Waiting for the camera…'); try { lens = await pad.ask(); } catch (e) { say(e.message, ''); return; } finally { asking = false; } say(had, ''); if (drawing || preview) { lens.getTracks().forEach(t => t.stop()); return; } }
+    let lens = how === 'camera' && file || null; if (how === 'camera' && !lens) { if (asking) return; asking = true; const had = note; say('', 'Waiting for the camera…'); try { lens = await pad.ask(); } catch (e) { say(e.message, ''); return; } finally { asking = false; } say(had, ''); if (drawing || preview) { lens.getTracks().forEach(t => t.stop()); return; } }
     const was = { S, art, src, sheet, id }; let msg = pad.empty || how !== 'more' ? 'Draw here. The model rises as you go.' : ''; say('', '');
     try { if (how !== 'more') { shelve(); begin(); await pad.open(null); if (how === 'photo') msg = await pad.photo(file); if (lens) msg = await pad.watch(lens); } else await pad.open(sheet); }
     catch (e) { console.error(e); lens?.getTracks().forEach(t => t.stop()); ({ S, art, src, sheet, id } = was); draw(); say(lens ? 'That did not work. Reload the page and try again.' : 'That picture could not be opened. Try taking it again.', ''); return; }
-    before = how === 'more' || how === 'draw' ? null : was; drawing = stage.bare = true; stage.leave(true); document.body.classList.add('drawing'); $('see').hidden = $('undo').hidden = $('redo').hidden = true; $('done').hidden = !!home; $('house').hidden = !home; document.body.classList.toggle('homeward', !!home); if (home) { S.build = 'plan'; msg = 'Draw the walls first, with a gap for each door.'; } tint(S); draw(); hd.reset();
+    before = how === 'more' || how === 'draw' ? null : was; drawing = stage.bare = true; stage.leave(true); document.body.classList.add('drawing'); $('see').hidden = $('undo').hidden = $('redo').hidden = true; $('done').hidden = !!home; $('house').hidden = !home; document.body.classList.toggle('homeward', !!home); if (home) { S.build = 'plan'; if (how === 'draw') msg = 'Draw the walls first, with a gap for each door.'; } tint(S); draw(); hd.reset();
     if (pad.mode === 'photo') { pad.preview(); } raise(pad.mode === 'draw'); stage.lift = stage.liftTo = 1; stage.resize(); stage.swing(S.view[0], S.view[1], 0, 1); pad.say(msg);
   }
   function leave() { clearTimeout(inkT); pad.stop(); drawing = stage.bare = false; document.body.classList.remove('drawing', 'homeward'); $('see').hidden = $('undo').hidden = $('redo').hidden = false; $('done').hidden = $('house').hidden = true; tab = 'design'; }
@@ -246,6 +250,6 @@
   // Claude says later whether this view has a camera, so its button joins the others then.
   let going = null; const go = d => going ||= start(d).then(() => pad.checkCamera()).then(has => { const b = $('eye'); if (b) b.hidden = !has; if (pad.justAllowed() && !drawing) say('The camera is ready. Press Live camera.', ''); }).catch(e => console.error(e));
   // The front door opens the studio when it is needed, and borrows what both sides use.
-  self.Studio = { open: d => go(d), take, sketch, sample, shelf, hand, slug, withType, run, get going() { return !!going; }, get busy() { return preview || drawing; }, get stage() { return stage; }, get S() { return S; }, get art() { return art; }, get pieces() { return pieces; }, set pieces(v) { pieces = v; made(); }, say, redraw: () => S && draw(),
+  self.Studio = { open: d => go(d), ask: () => pad.ask(), sees: () => pad.hasCamera(), checkCamera: () => pad.checkCamera(), justAllowed: () => pad.justAllowed(), take, sketch, sample, shelf, hand, slug, withType, run, get going() { return !!going; }, get busy() { return preview || drawing; }, get stage() { return stage; }, get S() { return S; }, get art() { return art; }, get pieces() { return pieces; }, set pieces(v) { pieces = v; made(); }, say, redraw: () => S && draw(),
     why: e => WHY[e.why || e.message], pretty, sized, svgUrl, dataUrl, named, piece: p => { shut(); shelve(); id = p.id; note = ''; return load(p.art, renamed({ ...structuredClone(BASE), ...structuredClone(p.S) }), true, p.sheet).then(() => { stale = false; }); } };
 }
