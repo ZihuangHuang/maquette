@@ -4,10 +4,10 @@
 
 Turn a flat drawing into a furnished 3D house you can walk through: https://zihuanghuang.github.io/maquette/
 
-Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it.
+Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it, and a hole in the artwork becomes a courtyard.
 
 - **Look around:** turn the house, lift its floors apart, walk through the rooms or take a guided tour.
-- **Change it:** six contemporary styles, and any hour of the day.
+- **Change it:** six contemporary styles, any hour of the day, and other finishes or furniture for whatever you press. Two versions can be compared side by side.
 - **Keep it:** save a picture, a film of the tour, or the whole house as one web page.
 - **Model studio:** the same artwork as a layered model, with stacked sheets, pins or soft shapes.
 
@@ -31,4 +31,6 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Build the house, its rooms and garden | `house.js`, `rooms.js`, `garden.js`, `dress.js`, `form.js` |
 | Compose the facade: terrace roof, entrance, window panels | `front.js` |
 | Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
-| Show it and walk through it | `place.js`, `walk.js`, `home.js` |
+| Change finishes and furniture, compare two versions | `mine.js`, `swap.js`, `versus.js` |
+| Grass | `turf.js` |
+| Show it and walk through it | `place.js`, `walk.js`, `roam.js`, `home.js` |
