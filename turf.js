@@ -1,10 +1,10 @@
 /* turf.js: a lawn that is really grass. The garden is looked at once from straight above to learn where grass grows and how high
    the ground lies there; blades are sown on it, and each takes its colour from the light that falls on that very spot. */
 const Turf = (() => {
-  const T = THREE, { clamp } = Form, EDGE = 13, LAWN = Styles.id('lawn'), WILD = Styles.id('ground');
+  const T = THREE, { clamp } = Form, EDGE = 13, LAWN = Styles.id('lawn'), WILD = Styles.id('ground'), MOSS = Styles.id('moss');
   const WHERE = `
   flat in vec4 vI; in vec3 vP; out vec4 o;
-  void main(){ int id = int(vI.x + .5); float k = id == ${LAWN} ? 1. : id == ${WILD} ? .5 : 0., h = clamp((vP.y + 16.)/32., 0., .9999)*255.; o = vec4(k, floor(h)/255., fract(h), 1.); }`;
+  void main(){ int id = int(vI.x + .5); float k = id == ${LAWN} || id == ${MOSS} ? 1. : id == ${WILD} ? .5 : 0., h = clamp((vP.y + 16.)/32., 0., .9999)*255.; o = vec4(k, floor(h)/255., fract(h), 1.); }`;
   const BLADE = near => (near ? '#define NEAR\n' : '') + Skin.SKY + `
   in vec3 position; in vec4 at; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition, uSunC, uBlade; uniform vec4 uPlot; uniform vec2 uWind; uniform float uFar, uNear; uniform sampler2D uAbove; out vec3 vC;
   #ifdef NEAR
