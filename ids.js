@@ -30,8 +30,8 @@ const Ids = (() => {
   // After walls have come or gone: f.rooms are the new rooms, was the ones before. A room that is lost in another one is remembered with its
   // outline (f.gone), so that it is the same room again when the wall is put back, a little to the side or not
   function carry(f, was) {
-    const old = was.filter(r => r.id), G = f.gone || [], C = [...old.map(r => ({ id: r.id, p: r.p })), ...G.flatMap(g => [{ id: g.id, p: [g.p], past: 1 }, ...(g.by ? [{ id: g.by, p: [g.was], past: 1 }] : [])])], { got, used, over } = pair(f.rooms.map(r => r.p), C); f.rooms.forEach((r, j) => { if (got.has(j)) r.id = got.get(j); else delete r.id; });
-    const lost = old.flatMap((r, i) => { if (used.has(r.id)) return []; let j = -1; over.forEach((n, k) => { if (n[i] > .05 && (j < 0 || n[i] > over[j][i])) j = k; }); const by = old.find(q => j >= 0 && q.id === f.rooms[j].id); return [{ id: r.id, p: r.p[0], ...(by && { by: by.id, was: by.p[0] }) }]; }), L = [...G.filter(g => !used.has(g.id) && !lost.some(q => q.id === g.id)), ...lost].slice(-40); if (L.length) f.gone = L; else delete f.gone; give({ floors: [f] });
+    const old = was.filter(r => r.id), G = f.gone || [], C = [...old.map(r => ({ id: r.id, p: r.p })), ...G.flatMap(g => [{ id: g.id, p: [g.p], past: 1 }, ...(g.by ? [{ id: g.by, p: [g.was], past: 1 }] : [])])], { got, used, over } = pair(f.rooms.map(r => r.p), C); f.rooms.forEach((r, j) => { if (!got.has(j)) { delete r.id; return; } r.id = got.get(j); const o = old.find(q => q.id === r.id) || G.find(g => g.id === r.id); if (o) r.box0 = o.box0 || House.boxOf(o.p[0].length === 2 ? o.p : o.p[0]); });
+    const lost = old.flatMap((r, i) => { if (used.has(r.id)) return []; let j = -1; over.forEach((n, k) => { if (n[i] > .05 && (j < 0 || n[i] > over[j][i])) j = k; }); const by = old.find(q => j >= 0 && q.id === f.rooms[j].id); return [{ id: r.id, p: r.p[0], ...(r.box0 && { box0: r.box0 }), ...(by && { by: by.id, was: by.p[0] }) }]; }), L = [...G.filter(g => !used.has(g.id) && !lost.some(q => q.id === g.id)), ...lost].slice(-40); if (L.length) f.gone = L; else delete f.gone; give({ floors: [f] });
   }
   // the plan as it was first read, kept beside a corrected one since before there were names: its rooms are the same rooms, perhaps at another size
   function match(F, D) {
@@ -43,18 +43,19 @@ const Ids = (() => {
   // ---------- where a piece stands ----------
   // the part of a storey a spot belongs to, and a box to measure in: a room, a terrace, a courtyard, or the ground outside
   function part(f, k, p, room) {
-    const r = room >= 0 && f.rooms[room]?.id ? f.rooms[room] : f.rooms.find(r => r.id && (room === undefined || r.yard) && House.within(p, r.p)); if (r) return { id: r.id, b: r.o?.box || House.boxOf(r.p[0]) }; const T = (f.terr || []).filter(t => t.id), t = T.find(t => House.within(p, t.p)); if (t) return { id: t.id, b: House.boxOf(t.p[0]) };
+    const r = room >= 0 && f.rooms[room]?.id ? f.rooms[room] : f.rooms.find(r => r.id && (room === undefined || r.yard) && House.within(p, r.p)); if (r) return { id: r.id, b: r.box0 || r.o?.box || House.boxOf(r.p[0]) }; const T = (f.terr || []).filter(t => t.id), t = T.find(t => House.within(p, t.p)); if (t) return { id: t.id, b: House.boxOf(t.p[0]) };
     const near = (L, most) => { let best = null; for (const q of L) { const d = House.toRing(p, q.p[0]); if (d < most && (!best || d < best.d)) best = { d, id: q.id, b: House.boxOf(q.p[0]) }; } return best; }, n = room === undefined && near(f.rooms.filter(r => r.id), .12) || near(T, .6); if (n) return n;
     const H = f.foot.flatMap(s => s.slice(1)), h = H.findIndex(h => House.inside(p, h)); if (h >= 0) return { id: `y${k}_${h}`, b: House.boxOf(H[h]) }; const b = House.boxOf(f.foot.flatMap(s => s[0])), w = b[2] - b[0], d = b[3] - b[1]; return { id: 'o' + k, b: [b[0] - w, b[1] - d, b[2] + w, b[3] + d] };
   }
-  const spot = ({ b }, x, y) => two((x - b[0]) / (b[2] - b[0] || 1) * FULL) + two((y - b[1]) / (b[3] - b[1] || 1) * FULL), faces = a => (round(a / PI * 8) % 16 + 16) % 16;
+  const spot = ({ b }, x, y) => { const u = (x - b[0]) / (b[2] - b[0] || 1), v = (y - b[1]) / (b[3] - b[1] || 1); return min(u, v) < -.01 || max(u, v) > 1.01 ? '_' + two((u + 4) / 9 * FULL) + two((v + 4) / 9 * FULL) : two(u * FULL) + two(v * FULL); }, // beyond the outline it is measured in: a sign, and nine times as wide
+    open = e => e[0] === '_' ? [num(e.slice(1, 3)) / FULL * 9 - 4, num(e.slice(3, 5)) / FULL * 9 - 4, e.slice(5)] : [num(e.slice(0, 2)) / FULL, num(e.slice(2, 4)) / FULL, e.slice(4)], faces = a => (round(a / PI * 8) % 16 + 16) % 16;
   // everything that is known about a piece in a built house
   function read(f, k, it, room) { if (it.id && !it.auto) return { key: `${it.k}:${it.id}`, id: it.id, kind: it.k }; const s = part(f, k, [it.x, it.y], room ?? -1), e = spot(s, it.x, it.y) + (it.k === 'pic' ? faces(it.a).toString(36) + two(it.up * 100) : ''); return { key: `${it.k}:${s.id}:${e}`, at: s.id, kind: it.k, e, w: s.b[2] - s.b[0], d: s.b[3] - s.b[1] }; }
   const parse = key => { const [kind, id, e] = key.split(':'); return e ? { key, kind, at: id, e } : { key, kind, id }; };
   // How far a chosen place is from a piece, in metres as the room is now. On a wall only the same wall counts, and only nearby
   function far(c, q) {
-    const g = (s, i) => num(s.slice(i, i + 2)), x = (g(c.e, 0) - g(q.e, 0)) / FULL * q.w, y = (g(c.e, 2) - g(q.e, 2)) / FULL * q.d; if (q.kind !== 'pic') return hypot(x, y); if (c.e.length !== 7) return Infinity;
-    const a = num(q.e[4]), t = abs(num(c.e[4]) - a), n = [sin(a * PI / 8), cos(a * PI / 8)]; if (min(t, 16 - t) > 1 || abs(x * n[0] + y * n[1]) > .75) return Infinity; const l = hypot(x, y) + abs(g(c.e, 5) - g(q.e, 5)) / 100 * .7; return l < 1 ? l : Infinity;
+    const [cx, cy, C] = open(c.e), [qx, qy, Q] = open(q.e), x = (cx - qx) * q.w, y = (cy - qy) * q.d; if (q.kind !== 'pic') { const l = hypot(x, y); return /* a curtain belongs to its window */ l > 1 && (q.kind === 'curtain' || q.kind === 'blind') ? Infinity : l; } if (C.length !== 3) return Infinity;
+    const a = num(Q[0]), t = abs(num(C[0]) - a), n = [sin(a * PI / 8), cos(a * PI / 8)]; if (min(t, 16 - t) > 1 || abs(x * n[0] + y * n[1]) > .75) return Infinity; const l = hypot(x, y) + abs(num(C.slice(1)) - num(Q.slice(1))) / 100 * .7; return l < 1 ? l : Infinity;
   }
   // Which choice belongs to which piece: [choices], [pieces] → Map(name of the piece, name in the choice). First those that stand exactly where they
   // stood, then the nearest pairs of one kind in one room. No choice is used twice and no piece has two
@@ -107,7 +108,7 @@ const Ids = (() => {
   // a house that is opened: everything in it gets its name, and choices from before are named anew, once
   function adopt(P) { if (!P?.D?.floors) return P; give(P.D); if (P.first?.floors) has(P.first) ? give(P.first) : match(P.first, P.D); for (const v of [P, ...(P.kept || []), P.given]) if (v?.mine) v.mine = renew(v.mine, P.D); return P; }
   // the same without touching it: the choices in their present form, and the plan without its names
-  const mine = P => before(P.mine) ? renew(P.mine, give(structuredClone(P.D))) : P.mine, plain = D => { const no = L => L && L.map(({ id, ...q }) => q); return D?.floors ? { ...D, floors: D.floors.map(({ gone, ...f }) => { for (const k of ['rooms', 'terr', 'items']) if (f[k]) f[k] = no(f[k]); return f; }) } : D; };
+  const mine = P => before(P.mine) ? renew(P.mine, give(structuredClone(P.D))) : P.mine, plain = D => { const no = L => L && L.map(({ id, box0, ...q }) => q); return D?.floors ? { ...D, floors: D.floors.map(({ gone, ...f }) => { for (const k of ['rooms', 'terr', 'items']) if (f[k]) f[k] = no(f[k]); return f; }) } : D; };
   // does it name a piece or a room, so that an older Maquette could not understand it?
   const named2 = m => !!m && !before(m) && (keys(m).length > 0 || Object.keys(m.faces || {}).some(k => k.includes('@')));
   return { ID, give, has, carry, match, adopt, renew, fit, mine, plain, names: named2, pieces: m => keys(m).length > 0, begin, plan, key, check, align, seek, awake, seen };

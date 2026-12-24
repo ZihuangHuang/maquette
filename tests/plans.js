@@ -10,7 +10,7 @@ module.exports = c => {
     f.items = items.map(q => ({ a: 0, ...q, room: E.roomAt(f, [q.x, q.y]) })); return f;
   }
   // as it comes from a drawing: without the names that the editor gives (see ids.js)
-  const plan = (...floors) => { for (const f of floors) { delete f.gone; for (const o of [...f.rooms, ...f.items]) delete o.id; } return JSON.parse(JSON.stringify({ v: 1, from: 'cad', ground: -.3, floors, site: null })); }, PI = Math.PI;
+  const plan = (...floors) => { for (const f of floors) { delete f.gone; for (const o of [...f.rooms, ...f.items]) { delete o.id; delete o.box0; } } return JSON.parse(JSON.stringify({ v: 1, from: 'cad', ground: -.3, floors, site: null })); }, PI = Math.PI;
   return {
     // living and dining in one, kitchen, two bedrooms, a bathroom and a hall; a dining table, a sofa and a plant are drawn
     flat: () => plan(floor(0, 0, 14, 10, [[[8, 0], [8, 10]], [[0, 6], [8, 6]], [[8, 4], [14, 4]], [[8, 7.2], [14, 7.2]], [[4.5, 6], [4.5, 10]]], [['door', 8.05, 2], ['door', 8.05, 5.4], ['door', 8.05, 8.5], ['door', 3, 6.05], ['door', 6.4, 6.05], ['slide', 3, .12], ['win', .12, 3], ['win', 13.88, 2], ['win', 13.88, 5.6], ['win', 13.88, 8.6], ['win', 2, 9.88], ['win', 6, 9.88], ['door', 7, .12]], [[4, 3, 'living', 'dining'], [11, 2, 'bed'], [11, 5.6, 'study'], [11, 8.6, 'bed'], [2, 8, 'kitchen'], [6, 8, 'bath']], [{ k: 'table', x: 6.2, y: 4.3, w: 1.8, d: .9, seats: [[5.7, 3.7, 0], [6.7, 3.7, 0], [5.7, 4.9, PI], [6.7, 4.9, PI]].map(([x, y, a]) => ({ x, y, a })) }, { k: 'plant', x: .7, y: 5.4, w: .5, d: .5 }])),
