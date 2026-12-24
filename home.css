@@ -192,3 +192,5 @@
 @media(prefers-reduced-motion:reduce){.h-about summary::after{transition:none}}
 /* on a phone a sheet comes down over the bar: a short one would end in the middle of it */
 @media(max-width:480px) and (min-height:481px){.home:is([data-sheet=more],[data-sheet=guide],[data-sheet=about]) footer{visibility:hidden}}
+/* between the stick and the button that looks around */
+@media(pointer:coarse) and (max-width:480px) and (orientation:portrait){.home[data-mode=walk] .h-back{left:calc(50% + 10px)}}
