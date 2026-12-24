@@ -58,7 +58,7 @@ const Works = (() => {
       else { if (l.length < 3 || m > .64 && m < 1.18) break; k = .86 / m; } const by = p => { p[0] *= k; p[1] *= k; };
       if (pages) for (const g of pages) { g.w *= k; g.h *= k; for (const p of g.paths) p.p.forEach(by); for (const t of g.text) { by(t.a); by(t.b); t.h *= k; } } else for (const s of sheets) if (s.mpp) s.mpp *= k;
     }
-    yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, pages ? Cad.plot(B) : null), F = D.floors, seen = { doors: F.reduce((s, f) => s + f.doors.filter(d => d.leaves.length).length, 0), wins: F.reduce((s, f) => s + f.wins.length, 0) }; yield; D.made = Mend.fix(D); const n = f => F.reduce((s, q) => s + f(q), 0);
+    yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, pages ? Cad.plot(B) : null), F = D.floors, seen = { doors: F.reduce((s, f) => s + f.doors.filter(d => d.leaves.length).length, 0), wins: F.reduce((s, f) => s + f.wins.length, 0) }; yield; D.made = Mend.fix(D, { seen: !pages }); const n = f => F.reduce((s, q) => s + f(q), 0);
     yield ['plan', { D, exact: !!pages, score: pages ? 1 : Math.min(...B.floors.map(f => f.score)), how: B.floors.map(f => f.how), rooms: n(f => f.rooms.filter(r => r.m2 > 2.2).length), m2: n(f => f.rooms.reduce((s, r) => s + (r.yard ? 0 : r.m2), 0)), size, ...seen, framed: !!B.framed, named: n(f => f.rooms.filter(r => r.kinds.length && r.names.length).length), things: n(f => (f.items || []).length) }];
   }
   function* pictures(sheets, large) {
@@ -73,7 +73,7 @@ const Works = (() => {
       const A = B.floors.flatMap(f => f.rooms.filter(r => r.told).map(r => r.told / r.m2)), a = A.length ? mid(A) : 0, sum = B.floors.reduce((s, f) => s + f.footprint.reduce((t, q) => t + Math.abs(Cad.areaS(q)), 0), 0), all = Math.max(whole, ...B.floors.map(f => f.whole || 0));
       if (a && (A.filter(v => Math.abs(Math.log(v / a)) < .2).length > Math.min(1, A.length - 1)) && Math.abs(Math.log(a)) < 2.2) { k = Math.sqrt(a); size = 'areas'; } else if (all && (how === 'walls' || Math.abs(Math.log(all * .92 / sum)) > .3) && Math.abs(Math.log(all * .92 / sum)) < 2.2) { k = Math.sqrt(all * .92 / sum); size = 'areas'; } if (Math.abs(Math.log(k)) < .03) break; for (const s of L) s.mpp *= k;
     }
-    yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, null), F = D.floors, n = f => F.reduce((s, q) => s + f(q), 0), doors = n(f => f.doors.filter(d => d.leaves.length).length), wins = n(f => f.wins.length); yield; D.made = Mend.fix(D); const used = B.floors.map(f => L[f.pic.i]);
+    yield ['say', 'Finding rooms and furniture…']; const D = Fit.describe(B, null), F = D.floors, n = f => F.reduce((s, q) => s + f(q), 0), doors = n(f => f.doors.filter(d => d.leaves.length).length), wins = n(f => f.wins.length); yield; D.made = Mend.fix(D, { seen: true }); const used = B.floors.map(f => L[f.pic.i]);
     yield ['plan', { D, exact: false, seen: true, score: Math.min(...used.map(s => s.trust.walls)), how: B.floors.map(f => f.how), size, rooms: n(f => f.rooms.filter(r => r.m2 > 2.2).length), m2: n(f => f.rooms.reduce((s, r) => s + (r.yard ? 0 : r.m2), 0)), doors, wins, framed: !!B.framed, named: n(f => f.rooms.filter(r => r.kinds.length && r.names.length).length), things: n(f => (f.items || []).length), papers: L.map(s => s.paper) }];
   }
   const JOBS = { raise, read, around };

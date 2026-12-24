@@ -10,6 +10,8 @@
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/maquette-180.png"><link rel="icon" type="image/png" href="icons/maquette-192.png">
 <style>
 html,body{height:100%;margin:0}body{background:#efeeeb}
+/* on an iPhone the installed app would otherwise end short of the lower edge, by the height of the strip with the clock */
+@media(display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}}
 /* the first screen: the plan of the house lies there in pencil and is inked in while the app arrives */
 .first{position:fixed;inset:0;z-index:50;background:#efeeeb;color:#1b2027;transition:opacity .45s;-webkit-user-select:none;user-select:none}.first.gone{opacity:0;pointer-events:none}
 .first b{position:absolute;left:calc(clamp(10px,1.6vw,20px) + 4px + env(safe-area-inset-left));top:calc(clamp(10px,1.6vw,20px) + 2px + env(safe-area-inset-top));font:300 clamp(25px,3.4vw,42px)/1.08 Geologica,system-ui,sans-serif;letter-spacing:-.02em}
@@ -18,7 +20,9 @@ html,body{height:100%;margin:0}body{background:#efeeeb}
 .first p{position:absolute;left:24px;right:24px;margin:0 auto;max-width:330px;text-align:center;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#4a4b4f;opacity:0;transition:opacity .4s;-webkit-text-size-adjust:none}.first p.on{opacity:1}
 .first p.box{top:auto!important;bottom:calc(28px + env(safe-area-inset-bottom));padding:18px 20px;border-radius:18px;background:#fff;color:#1c1519;box-shadow:0 10px 40px rgba(0,0,0,.18)}.first p button{display:block;width:100%;margin-top:14px;min-height:46px;border:0;border-radius:12px;background:#c22a63;color:#fff;font:600 16px system-ui,sans-serif}
 .news{position:fixed;z-index:60;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:6px 6px 6px 16px;border-radius:14px;background:#1c1519;color:#fff;font:500 14px/1.35 Geologica,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3)}.news button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#c22a63;color:#fff;font:inherit;font-weight:600;white-space:nowrap}.news .x{padding:0 10px;background:none;font-size:20px}
-@media(prefers-reduced-motion:reduce){.first,.first p{transition:none}}
+/* the installed app learns only after its first moment how high the strip with the clock is; the name waits for that */
+@media(display-mode:standalone){.first b{animation:named .4s .3s both}}@keyframes named{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.first,.first p{transition:none}.first b{animation-duration:.01s}}
 </style>
 </head>
 <body>

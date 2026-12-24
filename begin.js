@@ -72,7 +72,7 @@ const Parcel = (() => {
   function piece(p) {
     thing(p); left = 3e6; const { papers, thumb, ...rest } = p, q = tidy(rest), day = v => typeof v === 'number' && v > 0 ? Math.min(v, Date.now()) : 0, r = { id: typeof q.id === 'string' && /^[\w-]{3,40}$/.test(q.id) && !(q.id in {}) ? q.id : '', at: day(q.at), ch: day(q.ch) || day(q.at), title: words(q.title ?? q.house?.title ?? q.S?.title, 120), thumb: pic(thumb) };
     if (q.house) { r.house = house(q.house); r.title = r.house.title ||= r.title; } else if (q.S) Object.assign(r, model(q)); else no('strange');
-    if (r.house && Array.isArray(papers)) { const L = papers.slice(0, 30).map(s => s && typeof s.k === 'number' && s.k > 0 && s.k < 1e4 && pic(s.pic, 2e7) ? { k: s.k, b: new Blob([bytes(s.pic.split(',')[1].replace(/=+$/, ''))], { type: s.pic.slice(5, s.pic.indexOf(';')) }) } : null); if (L.length && L.every(Boolean)) r.papers = L; } return r;
+    if (r.house && Array.isArray(papers)) { const L = papers.slice(0, 30).map(s => s && typeof s.k === 'number' && s.k > 0 && s.k < 1e4 && pic(s.pic, 2e7) ? { k: s.k, b: new Blob([bytes(s.pic.split(',')[1].replace(/=+$/, ''))], { type: s.pic.slice(5, s.pic.indexOf(';')) }) } : null); if (L.some(Boolean)) r.papers = L; } return r;
   }
 
   // ---------- reading ----------
@@ -104,7 +104,7 @@ const Begin = (() => {
   const choose = () => { let p = kept() || example(Homes[0]); if (Home.tries(p)) Care.cut('end'); if (Home.tries(p) > 2 && !p.sample) p = example(Homes[0]); return Home.tries(p) > 2 ? null : p; };
 
   let P = null, going = null, error = null, asked = false, link = null, sorry = ''; const late = () => { asked = true; Home.say('One moment, this part is still arriving…', 1); };
-  const hooks = { own: p => { delete p.sample; p.id = fresh(); }, bring: late, fix: late, menu: () => { asked = true; return [Viewer.el('p', { class: 'h-wait', text: tr('One moment, this part is still arriving…') })]; } };
+  let picture = null; const hooks = { save: c => { picture = c; late(); }, own: p => { delete p.sample; p.id = fresh(); }, bring: late, fix: late, menu: () => { asked = true; return [Viewer.el('p', { class: 'h-wait', text: tr('One moment, this part is still arriving…') })]; } };
   // ?house=NAME opens a house that the owner put beside the app, and nothing from anywhere else
   const NAME = /[?&]house=([^&#]*)/, wanted = () => { try { const n = decodeURIComponent((location.search.match(NAME) || [])[1] || '').normalize(); return n && (/^[\p{L}\p{M}\p{N}_-]{1,80}$/u.test(n) ? n : '?'); } catch { return '?'; } };
   async function linked(name) {
@@ -116,5 +116,5 @@ const Begin = (() => {
   function go() { const name = wanted(); if (name) { link = linked(name).then(p => { p ||= choose(); if (p) show(p); }); return true; } let place = ''; try { place = localStorage.getItem(PLACE); } catch {} if (place === 'studio') return false; const p = choose(); if (!p) return false; show(p); return true; }
   // resolves once the first picture has come to rest, so that nothing stutters while the rest of the app is put in place
   async function rest() { const t = performance.now(); let still = 0; while (!asked && !error && still < 3 && performance.now() - t < 12000) { await nap(120); still = Home.house && Home.calm ? still + 1 : 0; } }
-  return { go, rest, choose, example, named, fresh, wanted, get link() { return link; }, get sorry() { return sorry; }, get P() { return P; }, get going() { return going; }, get error() { return error; }, get asked() { return asked; } };
+  return { go, rest, choose, example, named, fresh, wanted, get link() { return link; }, get sorry() { return sorry; }, get P() { return P; }, get going() { return going; }, get error() { return error; }, get asked() { return asked; }, take() { const c = picture; picture = null; return c; } };
 })();

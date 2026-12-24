@@ -41,7 +41,7 @@ const Turf = (() => {
 
   function grow(S) {
     const b = S.box, cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, half = clamp(Math.max(b[3] - b[0], b[5] - b[2]) / 2 + EDGE, 18, 60), size = half * 2, n = S.small ? 768 : 1024, cam = new T.OrthographicCamera(-half, half, half, -half, 1, 260); cam.position.set(cx, 120, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();
-    const t = { cam, at: 0, rise: 0 }, where = new T.WebGLRenderTarget(n, n, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }), coat = S.raw(Place.VERT, WHERE, { u: S.floors[0].own, side: T.DoubleSide }), px = new Uint8Array(n * n * 4); above(S, t, where, coat); S.r.readRenderTargetPixels(where, 0, 0, n, n, px); coat.dispose();
+    const t = { cam, at: 0, rise: 0 }, where = new T.WebGLRenderTarget(n, n, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }), coat = S.raw(Place.VERT, WHERE, { plain: true, u: S.floors[0].own, side: T.DoubleSide }), px = new Uint8Array(n * n * 4); above(S, t, where, coat); S.r.readRenderTargetPixels(where, 0, 0, n, n, px); coat.dispose();
     // sown thickly inside the garden, thinning out into the meadow
     const X = (b[3] - b[0]) / 2, Z = (b[5] - b[2]) / 2, thin = (x, z) => { const q = Math.hypot(Math.max(0, Math.abs(x - cx) - X), Math.max(0, Math.abs(z - cz) - Z)), k = clamp((q - 2) / (EDGE - 2.5)); return 1 - k * k * (3 - 2 * k); }, s = size / n, W = new Float32Array(n * n); let sum = 0; for (let j = 0, i = 0; j < n; j++) for (let k = 0; k < n; k++, i++) if (px[i * 4] > 100) sum += W[i] = thin(cx - half + (k + .5) * s, cz + half - (j + .5) * s) * (px[i * 4] > 200 ? 1 : .75);
     if (sum < 200) { where.dispose(); t.free = () => {}; return t; } let q = 48271, R = () => (q = q * 16807 % 2147483647) / 2147483647, most = Math.min(S.care > 1 ? 45000 : S.small ? 95000 : 210000, sum * s * s * (S.small ? 170 : 420)), rate = most / sum, A = new Float32Array(Math.ceil(most * 1.05 + 400) * 4), k = 0; const end = A.length / 4;
@@ -56,7 +56,7 @@ const Turf = (() => {
   // called before each picture: grass is there once the house stands, grows for a moment, and keeps up with the light
   function tend(S, rt) {
     const g = S.floors.find(f => f.garden); if (!g || Turf.off) return; const up = g.group.visible && S.floors.every(f => f.own.uGrow.value > 900) && !S.U.uTest.value && !S.extra; if (!S.turf) { if (!up) return; S.turf = grow(S); } const t = S.turf; if (!t.mesh) return; t.mesh.visible = up; for (const q of t.close) q.visible = up && !!S.view.eye; if (!up) { S.U.uTurfK.value = 0; t.rise = 0; return; }
-    const now = performance.now(); if (!t.born) t.born = now; t.rise = Place.calm() ? 1 : clamp((now - t.born) / 1100); const e = 1 - Math.pow(1 - t.rise, 3); S.U.uTurfK.value = e; t.own.uBlade.value.set(0, 2 * Math.tan(S.cam.fov * Math.PI / 360) / rt.height, e);
+    const now = performance.now(); if (!t.born) t.born = now; t.rise = Place.calm() ? 1 : clamp((now - t.born) / 1100); const e = 1 - Math.pow(1 - t.rise, 3); S.U.uTurfK.value = e; t.own.uBlade.value.set(0, 2 * Math.tan(S.cam.fov * Math.PI / 360) * S.tall / S.h / rt.height, e);
     if (t.rev !== S.sunRev && now - t.at > 90 || now - t.at > (S.count ? 4000 : 700) || !S.count && rt === S.still) { t.rev = S.sunRev; t.at = now; above(S, t, t.lit); }
   }
   return { tend, off: false, EDGE };

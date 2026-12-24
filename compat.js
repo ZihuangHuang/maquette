@@ -25,3 +25,18 @@
   };
   paint(); new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] }); if (night.addEventListener) night.addEventListener('change', paint); else if (night.addListener) night.addListener(paint);
 })();
+
+// ---------- what an iPhone or iPad does differently ----------
+(() => {
+  const ua = navigator.userAgent; if (!/iP(hone|ad|od)/.test(ua) && !(/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return;
+  // two fingers move the house, never the page: an enlarged page could not be brought back from the picture
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  // the keyboard pushes the page up, and now and then leaves it there
+  document.addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) scrollTo(0, parseFloat(document.documentElement.style.getPropertyValue('--up')) || 0); }, 320));
+  // a slider moves only when the finger lands on its knob. Here it comes to the finger, wherever that lands
+  let on = null; const num = (v, d) => v === '' || isNaN(v) ? d : +v, span = i => [num(i.min, 0), num(i.max, 100)];
+  const to = (i, x) => { const r = i.getBoundingClientRect(), [a, b] = span(i), k = Math.max(0, Math.min(1, (x - r.left - 13) / Math.max(1, r.width - 26))), was = i.value, st = i.step === 'any' ? 0 : num(i.step, 1), v = a + k * (b - a); i.value = st ? a + Math.round((v - a) / st) * st : v; if (i.value !== was) i.dispatchEvent(new Event('input', { bubbles: true })); };
+  addEventListener('touchstart', e => { const i = e.target, p = e.touches[0]; on = null; if (e.touches.length > 1 || i?.type !== 'range' || i.disabled || i.offsetWidth < i.offsetHeight) return; const r = i.getBoundingClientRect(), [a, b] = span(i), knob = r.left + 13 + (i.value - a) / (b - a || 1) * (r.width - 26); if (Math.abs(p.clientX - knob) > 23) on = { i, x: p.clientX, y: p.clientY, go: false }; }, { passive: true });
+  addEventListener('touchmove', e => { if (!on) return; const p = e.touches[0], dx = Math.abs(p.clientX - on.x), dy = Math.abs(p.clientY - on.y); if (!on.go) { if (dy > 9 && dy > dx) { on = null; return; } if (dx < 5) return; on.go = true; } if (e.cancelable) e.preventDefault(); to(on.i, p.clientX); }, { passive: false });
+  addEventListener('touchend', e => { if (!on) return; const { i, go, x } = on; on = null; if (!go) to(i, x); i.dispatchEvent(new Event('change', { bubbles: true })); }); addEventListener('touchcancel', () => { on = null; });
+})();

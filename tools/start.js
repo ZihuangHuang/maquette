@@ -8,6 +8,19 @@
   var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, zh = /^zh/i.test(get('maquette.lang') || navigator.language || ''), say = function (en, cn) { return (self.Words ? Words.lang === 'zh' : zh) ? cn : en; };
   var hand = Math.min(screen.width, screen.height) < 820 || !!(self.matchMedia && matchMedia('(pointer: coarse)').matches), calm = !!(self.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  // ---------- on an iPhone's home screen ----------
+  // Both of these are taken along at the moment somebody adds Maquette there. From iOS 27 on the clock's colour follows what lies
+  // beneath it, so the picture may fill the whole screen; before that it would be white on white paper
+  var ua = navigator.userAgent, touch = 'standalone' in navigator && 'ontouchend' in doc && /Safari\//.test(ua); if (touch && +(/Version\/(\d+)/.exec(ua) || [])[1] > 26) $('meta[name="apple-mobile-web-app-status-bar-style"]').content = 'black-translucent';
+  // the picture that stands there while the installed app starts: the logo on the same paper as the first screen
+  function cover() {
+    if (!touch || navigator.standalone || cover.done) return; cover.done = true; var im = new Image(), k = self.devicePixelRatio || 2, s = [Math.min(screen.width, screen.height), Math.max(screen.width, screen.height)]; im.onload = function () {
+      (s[0] > 700 ? [0, 1] : [0]).forEach(function (i) { try { var c = doc.createElement('canvas'), x = c.getContext('2d'), a = 104 * k, r = a * .23, l = doc.createElement('link'); c.width = Math.round(s[i] * k); c.height = Math.round(s[1 - i] * k); x.fillStyle = '#efeeeb'; x.fillRect(0, 0, c.width, c.height); x.translate((c.width - a) / 2, (c.height - a) / 2);
+        x.beginPath(); x.moveTo(r, 0); x.arcTo(a, 0, a, a, r); x.arcTo(a, a, 0, a, r); x.arcTo(0, a, 0, 0, r); x.arcTo(0, 0, a, 0, r); x.closePath(); x.shadowColor = 'rgba(110,30,60,.28)'; x.shadowBlur = 34 * k; x.shadowOffsetY = 12 * k; x.fillStyle = '#ee5a72'; x.fill(); x.shadowColor = 'transparent'; x.clip(); x.drawImage(im, -a * 100 / 824, -a * 100 / 824, a * 1024 / 824, a * 1024 / 824); // the drawing has a margin of 100 all round
+        l.rel = 'apple-touch-startup-image'; l.media = '(device-width: ' + s[0] + 'px) and (device-height: ' + s[1] + 'px) and (-webkit-device-pixel-ratio: ' + k + ') and (orientation: ' + (i ? 'landscape' : 'portrait') + ')'; l.href = c.toDataURL('image/png'); c.width = c.height = 1; doc.head.appendChild(l); } catch (e) { } });
+    }; im.src = 'icons/logo.svg';
+  }
+
   // ---------- the drawing ----------
   // The plan of the house that is about to stand there. It lies on the sheet in pencil and is inked in as the app arrives.
   var first = $('#first'), svg = first.querySelector('svg'), note = first.querySelector('p'), box = PLAN.box, at = 0, goal = 0, gone = false, fly = null, ink = 0;
@@ -100,7 +113,7 @@
       // the rest of the app is put in place when the first picture has come to rest, or at once if it is needed
       return L.then(function () { return begun ? Begin.rest() : null; }).then(function () { return two.reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(begun ? slowly : put); }, Promise.resolve()); });
     // what is only needed once somebody brings a picture of a drawing comes last
-    }).then(function () { return packs(set, 4).reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(put); }, Promise.resolve()); }).then(function () { keep(set); });
+    }).then(function () { setTimeout(cover, 2500); return packs(set, 4).reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(put); }, Promise.resolve()); }).then(function () { keep(set); });
   }
   // the set is complete: note that, and let go of what only older ones needed
   function keep(set) { return Promise.all(saves.splice(0)).then(function () { return has(set.packs) && tx('sets', 'readwrite', function (s) { return s.put(set, set.n); }); }).then(function (ok) { if (!ok) return false; return Promise.all([tx('sets', 'readonly', function (s) { return s.getAll(); }), tx('bits', 'readonly', function (s) { return s.getAllKeys(); })]).then(function (r) { var L = (r[0] || []).sort(function (a, b) { return b.n - a.n; }), use = {}; L.slice(0, 1).concat(ran ? [ran] : []).forEach(function (q) { bits(q.packs).forEach(function (b) { use[b[0]] = 1; }); }); tx('sets', 'readwrite', function (s) { L.slice(1).forEach(function (q) { s.delete(q.n); }); }); tx('bits', 'readwrite', function (s) { (r[1] || []).forEach(function (k) { if (!use[k]) s.delete(k); }); }); return true; }); }); }
