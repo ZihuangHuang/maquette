@@ -1,0 +1,10 @@
+Maquette
+© 2026 Maquette. All rights reserved.
+
+This repository is public because the app is served from it. No permission is given to copy, change, publish, distribute or sell the code, the design or the logo of Maquette, in whole or in part, without the written consent of the rights holder.
+
+Parts by others keep their own licences:
+- three.js and fflate, MIT: vendor/LICENSE-three.txt
+- PDF.js, Apache License 2.0: vendor/LICENSE-pdfjs.txt
+- Adobe CMap resources, BSD: vendor/LICENSE-cmaps.txt
+- Geologica typeface, SIL Open Font License 1.1: vendor/LICENSE-geologica.txt

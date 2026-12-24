@@ -23,5 +23,5 @@ const Care = (() => {
   // the installed app on an iPhone and WeChat's browser cannot download: there a file is kept from the sheet that sends it
   const sheet = () => apple() && !!navigator.standalone || wechat();
   function save(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(apple() ? new Blob([blob], { type: 'application/octet-stream' }) : blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e5); } // a phone asks first, and people take their time
-  return { hand, stay, apple, save, sheet, wechat, cut, code, notice, get level() { return level(); }, get log() { return rec?.log || []; } };
+  return { rev: REV, hand, stay, apple, save, sheet, wechat, cut, code, notice, get level() { return level(); }, get log() { return rec?.log || []; } };
 })();

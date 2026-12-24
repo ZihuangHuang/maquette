@@ -10,7 +10,7 @@ const Scene = (() => {
     { key: 'hills', name: 'Hills', line: 'A valley with terraced fields and wooded slopes', far: 4.4, ridge: .85, dew: .8 },
     { key: 'city', name: 'City street', line: 'Neighbours, street trees and towers further off', far: 2.5, ridge: .3, dew: .12 },
   ];
-  if (typeof Words !== 'undefined') Object.assign(Words.zh, { 'Setting': '环境', 'Changing the setting…': '正在更换环境…', 'Six styles for the house, and four places for it to stand.': '六种风格，四处环境。', 'Meadow': '草地', 'Lake': '湖畔', 'Hills': '山间', 'City street': '街区', 'Open fields, old trees and quiet hills': '开阔的田野、老树和远山', 'Water on three sides, and hills across it': '三面临水，对岸是青山', 'A valley with terraced fields and wooded slopes': '山谷、梯田和林坡', 'Neighbours, street trees and towers further off': '邻居、行道树和远处的高楼' });
+  if (typeof Words !== 'undefined') Object.assign(Words.zh, { 'Setting': '环境', 'Changing the setting…': '正在更换环境…', 'Twelve styles for the house, and four places for it to stand.': '十二种风格，四处环境。', 'Meadow': '草地', 'Lake': '湖畔', 'Hills': '山间', 'City street': '街区', 'Open fields, old trees and quiet hills': '开阔的田野、老树和远山', 'Water on three sides, and hills across it': '三面临水，对岸是青山', 'A valley with terraced fields and wooded slopes': '山谷、梯田和林坡', 'Neighbours, street trees and towers further off': '邻居、行道树和远处的高楼' });
   const PICS = {}; // the small pictures of the places come later, from places.js
   const get = k => LIST.find(q => q.key === k) || LIST[0];
   // what a person chose, or what suits the style best

@@ -7,7 +7,7 @@ Turn a flat drawing into a furnished 3D house you can walk through: https://zihu
 Open a floor plan as a PDF, a screenshot, a photo or an SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it, and a hole in the artwork becomes a courtyard.
 
 - **Look around:** turn the house, lift its floors apart, walk through the rooms or take a guided tour.
-- **Change it:** six contemporary styles, four settings (meadow, lake, hills, city street), any hour of the day, and other finishes, furniture or pictures for whatever you press. Two versions can be compared side by side.
+- **Change it:** twelve contemporary styles, four settings (meadow, lake, hills, city street), any hour of the day, and other finishes, furniture or pictures for whatever you press. Two versions can be compared side by side.
 - **Keep it:** save a picture, a coloured plan of every floor, a film of the tour, or the whole house as one web page.
 - **Send it:** a house travels as one `.maquette` file, all houses together as a backup, and somebody's choices as a short message.
 - **Model studio:** the same artwork as a layered model, with stacked sheets, pins or soft shapes.
@@ -61,3 +61,9 @@ and starts from what is kept from the second opening on.
 `python3 tools/zip.py . ../maquette-app.zip` packs the app for another web host. `python3 tools/claude.py . OUT` makes the page and the
 list of files for the copy that runs inside Claude.
 A picture that changes gets a new file name, because phones keep icons and pictures under their name.
+
+## Rights
+
+© 2026 Maquette. All rights reserved. The code can be read here because the app is served from this repository; that is not a licence to copy, change, publish or sell it, its design or its logo.
+
+Work by others inside Maquette keeps its own licence: three.js and fflate (MIT), PDF.js (Apache 2.0), Adobe's CMap resources (BSD) and the typeface Geologica (OFL 1.1). The texts are in `vendor/` and in the app under **About Maquette**.

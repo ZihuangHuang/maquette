@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Maquette</title>
-<meta name="claude:search" content="Maquette turns a flat drawing into a realistic furnished 3D house. Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger; artwork that is not a plan becomes a house shaped like it. Turn the house, lift the floors apart, walk through the rooms, take a tour, move the sun and switch between six contemporary styles. A floor plan to 3D house app for architects, designers and families, in English and Mandarin Chinese (中文).">
+<meta name="claude:search" content="Maquette turns a flat drawing into a realistic furnished 3D house. Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger; artwork that is not a plan becomes a house shaped like it. Turn the house, lift the floors apart, walk through the rooms, take a tour, move the sun and switch between twelve contemporary styles. A floor plan to 3D house app for architects, designers and families, in English and Mandarin Chinese (中文).">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#cbcac6">
+<meta name="copyright" content="© 2026 Maquette. All rights reserved.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Maquette"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/maquette-180.png"><link rel="icon" type="image/png" href="icons/maquette-192.png">
 <style>
 /* the first screen: drawing paper, and a dimension line that measures itself out while the app arrives */
 .first{position:fixed;inset:0;z-index:50;display:grid;place-content:center;background:linear-gradient(rgba(255,255,255,.4),transparent 190px),radial-gradient(farthest-corner at 50% 45%,#cbcac6 45%,#b1b0ae);transition:opacity .5s}
 .first.gone{opacity:0;pointer-events:none}.first svg{display:block;width:min(64vw,600px);height:auto;overflow:visible;fill:none;stroke:#2a2724;stroke-width:1.4}.first text{fill:#2a2724;stroke:none;font:500 19px Geologica,system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+.first small{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));text-align:center;font:400 14px/1.4 Geologica,system-ui,sans-serif;color:#2a2724;opacity:.86}
 .first b{position:absolute;left:calc(clamp(10px,1.6vw,20px) + 4px + env(safe-area-inset-left));top:calc(clamp(10px,1.6vw,20px) + 2px + env(safe-area-inset-top));font:300 clamp(25px,3.4vw,42px)/1.08 Geologica,system-ui,sans-serif;letter-spacing:-.02em;color:#1b2027}
 @media(max-aspect-ratio:1/1){.first{background:linear-gradient(rgba(255,255,255,.4),transparent 190px),#cbcac6}.first svg{width:72vw;stroke-width:2.4}.first text{font-size:33px}}
 </style>
@@ -19,7 +21,7 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
-<div class="first" id="first" role="progressbar" aria-label="Maquette"><b>Maquette</b><svg viewBox="0 0 600 70" aria-hidden="true"><path d="M0 26v36M600 26v36" opacity=".45"/><path d="M0 50H600" opacity=".16"/><path d="m-7 57 14-14"/><path class="run" d="M0 50H0"/><path class="end" d="m-7 57 14-14"/><text y="40"></text></svg></div>
+<div class="first" id="first" role="progressbar" aria-label="Maquette"><b>Maquette</b><small>© 2026 Maquette</small><svg viewBox="0 0 600 70" aria-hidden="true"><path d="M0 26v36M600 26v36" opacity=".45"/><path d="M0 50H600" opacity=".16"/><path d="m-7 57 14-14"/><path class="run" d="M0 50H0"/><path class="end" d="m-7 57 14-14"/><text y="40"></text></svg></div>
 <div id="app" class="app">
   <main class="stage" id="stage">
     <canvas id="view"></canvas>
@@ -111,6 +113,7 @@
 <script src="film.js"></script>
 <script src="home.js"></script>
 <script src="reader.js"></script>
+<script src="about.js"></script>
 <script src="keep.js"></script>
 <script src="samples.js"></script>
 <script src="homes.js"></script>
