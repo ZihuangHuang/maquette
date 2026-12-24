@@ -67,6 +67,6 @@ A picture that changes gets a new file name, because phones keep icons and pictu
 
 ## Rights
 
-© 2026 Maquette. All rights reserved. The code can be read here because the app is served from this repository; that is not a licence to copy, change, publish or sell it, its design or its logo.
+© 2026 Zihuang Huang. All rights reserved. The code can be read here because the app is served from this repository; that is not a licence to copy, change, publish or sell it, its design or its logo.
 
 Work by others inside Maquette keeps its own licence: three.js and fflate (MIT), PDF.js (Apache 2.0), Adobe's CMap resources (BSD) and the typeface Geologica (OFL 1.1). The texts are in `vendor/` and in the app under **About Maquette**.

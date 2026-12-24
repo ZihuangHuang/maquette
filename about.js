@@ -1,7 +1,7 @@
 /* about.js: whose app this is, what happens to a drawing, what a house here is good for, and whose work is inside it.
-   © 2026 Maquette. All rights reserved. */
+   © 2026 Zihuang Huang. All rights reserved. */
 const About = (() => {
-  const { el } = Viewer, tr = (t, o) => Words.t(t, o), YEAR = '2026', OWNER = 'Maquette';
+  const { el } = Viewer, tr = (t, o) => Words.t(t, o), YEAR = '2026', OWNER = 'Zihuang Huang';
   Object.assign(Words.zh, {
     'About Maquette': '关于 Maquette', 'Version {n}': '版本 {n}', 'All rights reserved.': '保留所有权利。',
     'The design, the logo and the code of this app may not be copied, changed or sold without permission.': '未经许可，不得复制、修改或出售本应用的设计、标志和代码。',
