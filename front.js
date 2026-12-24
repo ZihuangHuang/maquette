@@ -9,6 +9,12 @@ const Front = (() => {
     grove: { panel: 'ext.warm', post: ['rail.wood', .11, .11, 1.9], blade: ['ext.base', .3], slab: ['band', .06, 'soffit'], side: 'fins', stack: 'ext.base' },
     cast: { panel: 'ext.warm', post: ['frame', .09, .09, 4.4], round: true, blade: ['ext', .24], slab: ['ext', .24, 'soffit'], side: 'wall', stack: 'ext' },
     kiln: { panel: 'frame', fins: ['surround', .17, .05], post: ['ext', .38, .38, 3.4], blade: ['ext', .3], slab: ['frame', .14, 'rail.wood'], side: 'wall', stack: 'ext' },
+    cream: { panel: 'ext.warm', post: ['ext', .3, .3, 3.3], round: true, blade: ['ext', .3], slab: ['band', .16, 'soffit'], side: 'wall', stack: 'ext' },
+    wabi: { panel: 'ext.warm', post: ['rail.wood', .17, .17, 2.8], blade: ['ext.base', .42], slab: ['band', .1, 'soffit'], side: 'wall', stack: 'ext.base' },
+    retro: { panel: 'ext.warm', post: ['frame', .07, .07, 2.7], blade: ['ext.lower', .3], slab: ['band', .14, 'soffit'], side: 'fins', stack: 'ext.lower' },
+    paris: { panel: 'ext.warm', post: ['band', .26, .26, 3], round: true, blade: ['ext', .3], cope: true, slab: ['band', .2, 'soffit'], side: 'wall', stack: 'ext' },
+    bauhaus: { panel: 'frame', post: ['ext', .17, .17, 4.2], round: true, blade: ['ext', .22], slab: ['ext', .2, 'soffit'], side: 'wall', stack: 'ext' },
+    sunset: { panel: 'ext.warm', post: ['ext.lower', .38, .38, 3.3], round: true, blade: ['ext.warm', .3], slab: ['ext', .22, 'rail.wood'], side: 'wall', stack: 'ext.lower' },
     noir: { panel: 'ext.warm', fins: ['screen', .42, .09], post: ['screen', .035, .3, 2.6], blade: ['ext.warm', .3], slab: ['band', .12, 'soffit'], side: 'fins', glow: true, stack: 'ext.warm' },
   };
   const wants = (d, F) => !d.site && !d.art && !F.some(f => f.terr.length);
@@ -99,7 +105,7 @@ const Front = (() => {
     const { L, s } = best, top = F0.h + (st.roof.type === 'flat' ? st.roof.parapet + .55 : .95); p.in(on(L, z), () => p.use({ cls: 1, room: 255 }, () => { p.m = M(K.stack); p.box(s - .55, H.d0 - z - .1, -.03, s + .55, top, .42, .006); p.m = M('frame'); p.box(s - .59, top, -.07, s + .59, top + .035, .46, .003); p.box(s - .3, top + .035, .05, s + .3, top + .12, .34, .003); p.box(s - .4, top + .16, -.02, s + .4, top + .185, .4, .003); }));
   }
   function build(H, d, st, R, roof) {
-    const K = LOOK[st.key] || LOOK.quiet, F0 = H.F[0]; H.d0 = d.ground; H.F.forEach((f, k) => { const p = H.storeys[k].solid, Ls = lines(H, k); for (const L of Ls) panels(H, p, L, f.z, K, st); if (k) return; const q = R.S.front, L = q && Ls.find(e => e.gaps.some(g => g.door === q)); if (L) porch(H, p, F0, q, L, st, K, H.F.length === 1 && st.roof.type !== 'flat' ? st.roof.over : 0, d.ground); if (R.rect) terrace(H, d, st, K, R, p, roof); stack(H, p, st, K, R, Ls); }); return H;
+    const K = LOOK[st.key] || LOOK[st.like] || LOOK.quiet, F0 = H.F[0]; H.d0 = d.ground; H.F.forEach((f, k) => { const p = H.storeys[k].solid, Ls = lines(H, k); for (const L of Ls) panels(H, p, L, f.z, K, st); if (k) return; const q = R.S.front, L = q && Ls.find(e => e.gaps.some(g => g.door === q)); if (L) porch(H, p, F0, q, L, st, K, H.F.length === 1 && st.roof.type !== 'flat' ? st.roof.over : 0, d.ground); if (R.rect) terrace(H, d, st, K, R, p, roof); stack(H, p, st, K, R, Ls); }); return H;
   }
   return { wants, seat, plan, build, LOOK };
 })();

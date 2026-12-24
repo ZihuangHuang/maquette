@@ -1,7 +1,7 @@
 /* sw.js: lets the installed app open without a connection. The page itself is answered from what is kept and renewed behind it. The
    app's own code is kept by the page (see tools/start.js), so nothing is stored twice. Pictures, the typeface and the PDF reader
    never change under one name: they are kept for good and are fetched once the app has asked for them. */
-const SHELF = 'maquette-19', THINGS = 'maquette-things';
+const SHELF = 'maquette-20', THINGS = 'maquette-things';
 const PAGE = ['./', 'manifest.json'], LATER = ['vendor/geologica-latin.woff2', 'icons/maquette-192.png', 'icons/maquette-180.png', 'styles/quiet.jpg', 'styles/court.jpg', 'styles/grove.jpg', 'styles/cast.jpg', 'styles/kiln.jpg', 'styles/noir.jpg', 'icons/maquette-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELF).then(c => c.addAll(PAGE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

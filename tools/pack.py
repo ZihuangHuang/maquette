@@ -10,6 +10,7 @@ BIT = 30000
 PACKS = [('engine', 1, ['vendor/three-core.js']),
          ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js', 'skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
          ('rays', 3, ['rays.js']),
+         ('sets', 2, ['sets.js']),
          ('more', 2, ['words-more.js', 'vendor/three-more.js', 'thumbs.js', 'places.js', 'paint.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'film.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
          ('eyes', 2, ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'])]
 LATE = {'eyes'}
@@ -27,7 +28,7 @@ def words(first):
 
 def texts():
     page = read('page.html'); body = re.search(r'<body>\n(.*?)\n<script>', page, re.S)[1]; body = re.sub(r'<div class="first".*?</svg></div>\n', '', body, flags=re.S)
-    keys = [k for k in ('quiet', 'court', 'grove', 'cast', 'kiln', 'noir')]; T = {'body.html': body, 'thumb.js': 'Styles.thumbs=' + json.dumps({'quiet': thumb('quiet')}) + ';\n', 'thumbs.js': 'Object.assign(Styles.thumbs,' + json.dumps({k: thumb(k) for k in keys if k != 'quiet'}) + ');Home.shown&&Home.chrome();\n'}
+    keys = re.findall(r"\{ key: '([a-z]+)'", read('styles.js')); assert len(keys) == 12, keys; T = {'body.html': body, 'thumb.js': 'Styles.thumbs=' + json.dumps({'quiet': thumb('quiet')}) + ';\n', 'thumbs.js': 'Object.assign(Styles.thumbs,' + json.dumps({k: thumb(k) for k in keys if k != 'quiet'}) + ');Home.shown&&Home.chrome();\n'}
     listed = re.findall(r'<script src="([^"]+)"></script>', page); packed = [f for _, _, L in PACKS for f in L]; miss = [f for f in listed if f not in packed and f != 'logo.js']; assert not miss, miss
     order = [f for f in packed if f in listed]
     with tempfile.TemporaryDirectory() as tmp:

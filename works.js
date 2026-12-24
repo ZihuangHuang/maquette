@@ -1,8 +1,8 @@
 /* works.js: the heavy work, done beside the page so that nothing on it stutters: raising a house, preparing its light and
    reading a drawing. Where a page may not have helpers, the same work is done in the page itself, a little at a time. */
-if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', ...(self.location.search === '?see' ? ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'] : []));
+if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', ...(self.location.search === '?see' ? ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'] : []));
 const Works = (() => {
-  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'art.js'], SEE = ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'];
+  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js'], SEE = ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'];
 
   // ---------- a tree of boxes over all triangles, so a ray only looks where it needs to ----------
   // one tree for each storey: an upper floor can be left out while you look into the one below
@@ -86,10 +86,10 @@ const Works = (() => {
 
   // ---------- in the page ----------
   let w = null, dead = false, count = 0, live = null, ready = false;
-  function helper(kind) {
+  function helper(kind, sets) {
     // A helper that reads carries the trained nets with it, so one is made when it is needed, and on a phone it is gone again afterwards
-    const see = kind === 'read'; if (w && (see ? !w.sees : w.sees && typeof Care !== 'undefined' && Care.level)) { w.terminate(); w = null; ready = false; } if (w || dead || typeof Worker === 'undefined') return dead ? null : w; let me = null; const lost = () => { if (ready || dead || w !== me) return; dead = true; w?.terminate(); w = null; if (live) here(live); };
-    try { const own = [...document.querySelectorAll('script[data-file]')], text = n => own.find(s => s.dataset.file === n)?.textContent, have = [...NEED, ...(see ? SEE : []), 'works.js'].filter(text); w = new Worker(own.length ? URL.createObjectURL(new Blob(have.map(n => text(n) + '\n;\n'), { type: 'text/javascript' })) : see ? 'works.js?see' : 'works.js'); w.sees = see; w.onerror = e => { e.preventDefault?.(); lost(); }; w.onmessage = e => { const { id, what, data } = e.data; if (what === 'ready') { ready = true; return; } if (live && id === live.id) tell(live, what, data); }; me = w; setTimeout(lost, 9000); } catch { dead = true; w = null; } return w;
+    const see = kind === 'read'; if (w && sets && !w.sets) { w.terminate(); w = null; ready = false; } if (w && (see ? !w.sees : w.sees && typeof Care !== 'undefined' && Care.level)) { w.terminate(); w = null; ready = false; } if (w || dead || typeof Worker === 'undefined') return dead ? null : w; let me = null; const lost = () => { if (ready || dead || w !== me) return; dead = true; w?.terminate(); w = null; if (live) here(live); };
+    try { const own = [...document.querySelectorAll('script[data-file]')], text = n => own.find(s => s.dataset.file === n)?.textContent, have = [...NEED, ...(see ? SEE : []), 'works.js'].filter(text); w = new Worker(own.length ? URL.createObjectURL(new Blob(have.map(n => text(n) + '\n;\n'), { type: 'text/javascript' })) : see ? 'works.js?see' : 'works.js'); w.sees = see; w.sets = !own.length || have.includes('sets.js'); w.onerror = e => { e.preventDefault?.(); lost(); }; w.onmessage = e => { const { id, what, data } = e.data; if (what === 'ready') { ready = true; return; } if (live && id === live.id) tell(live, what, data); }; me = w; setTimeout(lost, 9000); } catch { dead = true; w = null; } return w;
   }
   // building a house leaves a lot of memory behind. A phone needs it for the light, so its helper is replaced by a new one
   const fresh = () => { if (!w || !ready || typeof Care === 'undefined' || !Care.level) return; w.terminate(); w = null; ready = false; setTimeout(() => { if (!w) helper(); }, 3000); };
@@ -97,7 +97,10 @@ const Works = (() => {
   // the same work in the page, in turns with everything else
   async function here(job) { let t = performance.now(); try { for (const r of JOBS[job.kind](job.q)) { if (live !== job) return; if (r) job.on(r[0], r[1]); if (performance.now() - t > 12) { await new Promise(f => setTimeout(f, 0)); t = performance.now(); } } if (live === job) tell(job, 'done'); } catch (x) { tell(job, 'fault', String(x && x.stack || x)); } }
   // starts a job. A new one takes the place of the one before it
-  const run = (kind, q, on) => new Promise((ok, no) => { live?.ok(false); const job = live = { id: ++count, kind, q, on, ok, no }, h = helper(kind); if (h) h.postMessage({ id: job.id, kind, q }); else setTimeout(() => here(job), 0); });
-  const stop = () => { live?.ok(false); live = null; w?.postMessage({ id: ++count }); };
-  return { run, stop, helper, get job() { return live?.kind || ''; }, get beside() { return !!w && ready; } };
+  // The furniture of the newer styles arrives after the first picture. A house that wants it waits for it, though not for ever
+  const newer = q => { const t = JSON.stringify([q?.style, q?.mine]); return Styles.LIST.some(s => s.set && t.includes(`"${s.key}"`)); }, sets = () => typeof Sets !== 'undefined' || !self.maquetteWant ? null : Promise.race([self.maquetteWant('sets').catch(() => {}), new Promise(ok => setTimeout(ok, 25000))]); let turns = 0;
+  const run = async (kind, q, on) => { const my = ++turns, need = newer(q); if (need) { const late = sets(); if (late) { live?.ok(false); await late; if (my !== turns) return false; } } return ask(kind, q, on, need); };
+  const ask = (kind, q, on, need) => new Promise((ok, no) => { live?.ok(false); const job = live = { id: ++count, kind, q, on, ok, no }, h = helper(kind, need && typeof Sets !== 'undefined'); if (h) h.postMessage({ id: job.id, kind, q }); else setTimeout(() => here(job), 0); });
+  const stop = () => { turns++; live?.ok(false); live = null; w?.postMessage({ id: ++count }); };
+  return { run, stop, helper, sets, get job() { return live?.kind || ''; }, get beside() { return !!w && ready; } };
 })();
