@@ -57,4 +57,7 @@ The start code (`tools/start.js`) fetches those pieces, keeps each one on the de
 and starts from what is kept from the second opening on.
 
 `tools/split-three.js` cuts three.js down to what the app uses. Run it again when the app starts to use another part of three.js.
+
+`python3 tools/zip.py . ../maquette-app.zip` packs the app for another web host. `python3 tools/claude.py . OUT` makes the page and the
+list of files for the copy that runs inside Claude.
 A picture that changes gets a new file name, because phones keep icons and pictures under their name.
