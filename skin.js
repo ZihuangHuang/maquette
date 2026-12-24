@@ -64,11 +64,19 @@ const Skin = (() => {
   #else
   vec4 tx(float k, vec2 p, vec2 a, vec2 b){ return textureGrad(uTex, vec3(p, k), a, b); }
   #endif
+  /*pictures*/
   Surf surface(int id, int set, vec2 p, vec2 dx, vec2 dy, vec3 tint){
+    #ifdef PAINTED
+    PICTURE
+    #endif
+    #ifndef PAINTED
     int R = set*6; vec4 A = texelFetch(uMat, ivec2(id, R), 0), B = texelFetch(uMat, ivec2(id, R + 1), 0), Q = texelFetch(uMat, ivec2(id, R + 2), 0), L = texelFetch(uMat, ivec2(id, R + 3), 0), J = texelFetch(uMat, ivec2(id, R + 4), 0), X = texelFetch(uMat, ivec2(id, R + 5), 0);
     bool turn = J.w > .5; if (turn) { p = p.yx; dx = dx.yx; dy = dy.yx; } float px = max(1e-4, .7*(length(dx) + length(dy))), seam = 0., tone = .5, dark = 0.; vec2 off = vec2(0), sl = vec2(0), f, U = L.yz; int lay = int(L.x + .5); bool across = false;
     if (lay == 1 || lay == 2 || lay == 3 || lay == 7) { float row = floor(p.y/U.y), o = lay == 1 || lay == 7 ? h1(vec2(row, 7.))*U.x : lay == 3 ? mod(row, 2.)*.5*U.x : 0., col = floor((p.x + o)/U.x); f = vec2(p.x + o - col*U.x, p.y - row*U.y); vec2 id2 = vec2(col, row); tone = h1(id2 + 3.); if (lay == 7) tone = mix(h1(vec2(row, 3.)), tone, .3); off = vec2(h1(id2 + 11.), h1(id2 + 23.))*9.; if (X.w < -.5) { float pair = floor(col*.5); off = vec2(h1(vec2(pair, row) + 11.), h1(vec2(pair, row) + 23.))*9.; p = vec2(col - pair*2. > .5 ? U.x - f.x : f.x, f.y); } }
     else if (lay == 4) { float k = floor(U.x/U.y + .5), i = floor(p.x/U.y), j = floor(p.y/U.y), m = mod(i - j, 2.*k); vec2 id2; if (m < k) { f = vec2(p.x - (i - m)*U.y, p.y - j*U.y); id2 = vec2(i - m, j); } else { float n = 2.*k - 1. - m; f = vec2(p.y - (j - n)*U.y, p.x - i*U.y); id2 = vec2(i + 311., j - n); across = true; } U.x = k*U.y; tone = h1(id2 + 3.); off = vec2(h1(id2 + 11.), h1(id2 + 23.))*9.; }
+    if (lay == 9) { // six-sided tiles: the nearest of two grids of middles
+      vec2 r = vec2(U.x, U.x*1.7320508), a = mod(p, r) - r*.5, b = mod(p + r*.5, r) - r*.5, g = dot(a, a) < dot(b, b) ? a : b, i = floor((p - g)/r*2. + .5), q = abs(g); float d = U.x*.5 - max(q.x, q.x*.5 + q.y*.8660254); tone = h1(i + 3.); off = vec2(h1(i + 11.), h1(i + 23.))*9.; seam = seamOf(d, L.w*.5, px); sl += (1. - smoothstep(L.w*.5, L.w*.5 + .003, d))*normalize(g + 1e-5)*.4*min(1., .003/px); }
+    if (X.w > 1.5) sl += (vec2(h1(vec2(tone*91., 2.)), h1(vec2(tone*57., 7.))) - .5)*.075; // laid by hand: no two tiles quite in one plane
     if (lay >= 1 && lay <= 4 || lay == 7) { vec2 e = min(f, U - f); float w = L.w*.5, sx = seamOf(e.x, w, px), sy = seamOf(e.y, w, px); seam = max(sx, sy); float bv = max(.0025, L.w*.6); vec2 g = (1. - smoothstep(vec2(w), vec2(w + bv), e))*sign(f - U*.5)*min(1., bv/px); sl += g*(lay == 7 ? .25 : .55); }
     if (lay == 5) { float row = floor(p.y/U.y), y = p.y - row*U.y; tone = h1(vec2(row, 5.)); off = vec2(h1(vec2(row, 9.))*9., row*.37); if (U.y < .3) { float k = y/U.y, hw = .36, q = (k - .5)/hw, vis = clamp(U.y/px*.5 - .5, 0., 1.); float gap = smoothstep(.98, 1.06, abs(q)); seam = mix(.26, gap, vis); sl.y += (abs(q) < 1. ? q*abs(q)*1.1 : 0.)*vis; dark = (1. - gap)*smoothstep(.6, 1., abs(q))*.35*vis; } else { float d = min(y, U.y - y); sl.y += (1. - smoothstep(.006, .016, d))*sign(y - U.y*.5)*.9*min(1., .02/px); dark = seamOf(d, .004, px)*.3; } }
     if (lay == 6) { float col = floor(p.x/U.y), x = p.x/U.y - col - .5, row = floor(p.y/U.x), y = p.y/U.x - row, vis = clamp(U.y/px*.5 - .5, 0., 1.); tone = h1(vec2(col, row)); off = vec2(tone*3., col); bool top = abs(x) < .24; sl.x += (top ? x/.24*1.2 : -(x - sign(x)*.5)/.26*.9)*vis; float lip = seamOf(y*U.x, .012, px); dark = max(lip*.65, (smoothstep(.17, .24, abs(x)) - smoothstep(.24, .4, abs(x)))*.75*vis); if (!top) dark = max(dark, .3*vis); sl.y -= .12; seam = 0.; }
@@ -82,7 +90,11 @@ const Skin = (() => {
     vec2 q = (across ? p.yx : p) + off, gx = across ? dx.yx : dx, gy = across ? dy.yx : dy; vec4 k = tx(A.w, q*B.w, gx*B.w, gy*B.w); vec2 n = (k.rg*2. - 1.)*Q.z;
     if (lay == 7) { vec4 g = tx(2., (p + off)*vec2(.55, 1.4), dx*vec2(.55, 1.4), dy*vec2(.55, 1.4)); n += (g.rg*2. - 1.)*.8; k.b = clamp(k.b + (g.b - .3)*.24 + (tone - .5)*.16, 0., 1.); vec2 h = vec2(mod(p.x, 1.2) - .6, mod(p.y, .87) - .435); float hd = length(h), ho = seamOf(hd, .011, px); seam = max(seam*.6, ho); sl += ho < .5 ? vec2(0) : vec2(0); }
     if (across) n = n.yx; sl += n; vec3 c = mix(A.rgb, B.rgb, k.b); c *= 1. + Q.w*(tone - .5)*1.3 + Q.w*(k.a - .5)*.7; if (lay == 1 || lay == 4 || lay == 3) c = mix(c, B.rgb, max(0., tone - .72)*Q.w*1.6); c = mix(c, J.rgb, seam); c *= 1. - dark; c *= tint; if (turn) sl = sl.yx; if (lay == 4 && across) {} 
-    Surf s; s.c = max(c, vec3(.0)); s.r = clamp(Q.x + (k.b - .4)*.12*(1. - Q.y) + seam*.3, .015, 1.); s.m = Q.y*(1. - seam); s.e = X.x; s.sheen = X.y; s.thin = X.z; s.s = sl; return s; }`;
+    Surf s; s.c = max(c, vec3(.0)); s.r = clamp(Q.x + (k.b - .4)*.12*(1. - Q.y) + seam*.3, .015, 1.); s.m = Q.y*(1. - seam); s.e = X.x; s.sheen = X.y; s.thin = X.z; s.s = sl; return s;
+    #endif
+  }`;
+  // the same, for pictures (see hang.js). They have a program of their own, so that the one everything else is drawn with stays small
+  const painted = src => '#define PAINTED\n' + src.replace('/*pictures*/', Hang.PAINT).replace('PICTURE', Hang.LOOK), mixed = src => painted(src).replace('#ifndef PAINTED', '#if 1');
 
   // a spray of leaves drawn on one small card: how much of a pixel it covers, how each leaf tilts, and its own tone
   const LEAVES = `
@@ -100,14 +112,16 @@ const Skin = (() => {
 
   // ---------- the sky, the haze and the hills far away ----------
   const SKY = `
-  uniform vec3 uZen, uHor, uGnd, uGlow, uSunD; uniform float uHills, uStars, uBand;
+  uniform vec3 uZen, uHor, uGnd, uGlow, uSunD; uniform float uHills, uStars, uBand; uniform vec4 uDew;
   float r1(float x){ x = fract(x*.1031); x *= x + 33.33; x *= x + x; return fract(x); }
   float n1(float x, float per){ float i = floor(x), f = x - i; f = f*f*(3. - 2.*f); return mix(r1(mod(i, per)), r1(mod(i + 1., per)), f); }
   float ridge(float a, float k, float s){ float per = k*8.; float x = (a/6.2831853 + .5)*per; return n1(x + s*0., per)*.55 + n1(x*2.7 + 13.*s, per*2.7)*.27 + n1(x*7. + 31.*s, per*7.)*.12 + n1(x*19. + 7.*s, per*19.)*.06; }
   vec3 dome(vec3 d, float blur){ float h = d.y, k = 1. - exp(-max(0., h)*(uBand - uBand*.57*blur)); vec3 c = mix(uHor, uZen, k); float s = max(0., dot(d, uSunD)), near = exp(-abs(h)*5.); c += uGlow*(pow(s, 5.)*.22*(.35 + near) + pow(s, 48.)*.6*(1. - blur)); c = mix(c, uGnd, smoothstep(.02 + blur*.5, -.12 - blur*.5, h)); return c; }
   // the haze things fade into with distance: the sky just above the horizon, the way someone looks, worked out with as little as possible
-  vec4 mist(vec3 V, float x){ float s = max(0., dot(vec3(-V.x, .02, -V.z), uSunD)), s2 = s*s, s4 = s2*s2, s8 = s4*s4, s16 = s8*s8; const float near = .9048374; vec3 c = mix(uHor, uZen, 1. - exp(-.02*(uBand - uBand*.171))) + uGlow*(s4*s*.22*(.35 + near) + s16*s16*s16*.42); return vec4(mix(c, uGnd, .26942)*2.1, 1. - exp(-x*sqrt(sqrt(x)))); }
-  vec3 sky(vec3 d, float blur, bool hills){ vec3 c = dome(d, blur); if (hills && uHills > 0. && blur < .5 && d.y < .22) { float a = atan(d.z, d.x); for (int i = 0; i < 4; i++) { float fi = float(i), top = (.088 - fi*.018)*(.3 + .95*ridge(a, 1.6 + fi*1.3, 3.7 + fi*9.1)) - .008, e = .0012 + blur*.03, m = smoothstep(top + e, top - e, d.y); vec3 far = dome(vec3(d.x, .02, d.z), .3); vec3 tone = mix(far, uZen*.34 + uGnd*.12, .13 + fi*.17); tone = mix(tone, far, max(smoothstep(top, top - .1, d.y)*.75, smoothstep(max(top*.75, .01), .0, d.y))); c = mix(c, tone, m*uHills); } }
+  vec4 mist(vec3 V, float x){ float s = max(0., dot(vec3(-V.x, .02, -V.z), uSunD)), s2 = s*s, s4 = s2*s2, s8 = s4*s4, s16 = s8*s8; float up = clamp(-V.y, .02, .4), near = exp(-up*5.); vec3 c = mix(uHor, uZen, 1. - exp(-up*(uBand - uBand*.171))) + uGlow*(s4*s*.22*(.35 + near) + s16*s16*s16*.42); float g = exp(-x*.75); return vec4(mix(mix(c, uZen, .46*g), uGnd, .12*g)*2.1, 1. - exp(-x*sqrt(sqrt(x)))); }
+  // mist that lies over the ground: how much, from which height, how quickly it thins out upwards, and from how far away
+  float dew(vec3 p, float D){ return uDew.x <= 0. ? 0. : uDew.x*exp(-max(0., p.y - uDew.y)*uDew.z)*smoothstep(uDew.w*.4, uDew.w*4., D); }
+  vec3 sky(vec3 d, float blur, bool hills){ vec3 c = dome(d, blur); if (hills && uHills > 0. && blur < .5 && d.y < .22) { float a = atan(d.z, d.x); for (int i = 0; i < 4; i++) { float fi = float(i), top = (.088 - fi*.018)*(.3 + .95*ridge(a, 1.6 + fi*1.3, 3.7 + fi*9.1)) - .008, e = .0012 + blur*.03, m = smoothstep(top + e, top - e, d.y); vec3 far = dome(vec3(d.x, max(.02, d.y), d.z), 0.); vec3 tone = mix(far, uZen*.62 + uGnd*.1, .1 + fi*.13); tone = mix(tone, far, max(smoothstep(top, top - .1, d.y)*.75, smoothstep(max(top*.75, .01), .0, d.y))); c = mix(c, tone, m*uHills); } }
     return c; }`;
   // the sky itself, with drifting cloud by day and stars by night
   const DOME = SKY + `
@@ -115,8 +129,8 @@ const Skin = (() => {
   float h2(vec2 p){ p = fract(p*vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x*p.y*7.13); }
   float v2(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*f*(f*(f*6. - 15.) + 10.); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
   float fb(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a*v2(p); p = mat2(1.6, 1.2, -1.2, 1.6)*p + 7.1; a *= .5; } return s; }
-  void main(){ vec3 n = normalize(d), c = sky(n, 0., true); if (n.y > .015) { vec2 p = n.xz/(n.y + .16)*vec2(1.15, .75) + vec2(3.7, 1.9) + uWind.x*.0011; float w = fb(p*.9 + 2.3), f = fb(p*1.5 + vec2(w*2.1, w*1.2)), m = smoothstep(.45, .8, f)*smoothstep(.02, .17, n.y)*smoothstep(1.2, .5, n.y); float s = max(0., dot(n, uSunD)); vec3 lit = uSkyE*.95 + uHor*.35 + uSunC*(.1 + .22*pow(s, 3.)) + uGlow*(.25 + .5*s); c = mix(c, lit, m*(.62 - .3*uStars)); }
+  void main(){ vec3 n = normalize(d), c = sky(n, 0., true); if (n.y > .015) { vec2 p = n.xz/(n.y + .16)*vec2(1.15, .75) + vec2(3.7, 1.9) + uWind.x*.0011; float w = fb(p*.9 + 2.3), f = fb(p*1.5 + vec2(w*2.1, w*1.2)), m = smoothstep(.45, .8, f)*smoothstep(.02, .17, n.y)*smoothstep(1.2, .5, n.y); float s = max(0., dot(n, uSunD)); float day = clamp(uSunC.r*1.6, 0., 1.); vec3 lit = uSkyE*mix(.3, .95, day) + uHor*.35 + uSunC*(.1 + .22*pow(s, 3.)) + uGlow*(.25 + .5*s); c = mix(c, lit, m*(.62 - .3*uStars)*mix(.8, 1., day)); }
     if (uStars > .01 && n.y > .04) { vec2 q = vec2(atan(n.z, n.x)*70., asin(n.y)*70.), i = floor(q), f = q - i - .5; float r = h2(i + 11.); if (r > .82) { vec2 e = (vec2(h2(i + 3.), h2(i + 5.)) - .5)*.8; float px = max(length(fwidth(q)), .012), b = pow(fract(r*57.3), 5.)*1.6 + .12; c += vec3(.9, .95, 1.1)*uStars*b*smoothstep(px*.95, px*.2, length(f - e))*smoothstep(.04, .3, n.y); } }
     o = vec4(c*mix(2.1, 1., smoothstep(.0, .06, -n.y)), .5); }`;
-  return { NOISE, DOME, SURFACE, LEAVES, SKY, HEAD, QUAD, Pass, textures, quadGeo };
+  return { NOISE, DOME, SURFACE, painted, mixed, LEAVES, SKY, HEAD, QUAD, Pass, textures, quadGeo };
 })();

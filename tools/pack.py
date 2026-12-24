@@ -8,11 +8,9 @@ read = lambda f: open(f, encoding='utf-8').read()
 BIT = 30000
 # when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands. LATE comes after all of those
 PACKS = [('engine', 1, ['vendor/three-core.js']),
-         ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js']),
-         ('build', 1, ['hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js']),
-         ('show', 1, ['skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
+         ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js', 'skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
          ('rays', 3, ['rays.js']),
-         ('more', 2, ['vendor/three-more.js', 'thumbs.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
+         ('more', 2, ['words-more.js', 'vendor/three-more.js', 'thumbs.js', 'places.js', 'paint.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
          ('eyes', 2, ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'])]
 LATE = {'eyes'}
 LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0, 'nice_len': 273, 'mf': lzma.MF_BT4, 'depth': 1000, 'mode': lzma.MODE_NORMAL}]
@@ -20,14 +18,21 @@ LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0,
 def thumb(k):
     im = Image.open(f'styles/{k}.jpg').convert('RGB').resize((132, 99), Image.LANCZOS); b = io.BytesIO(); im.save(b, 'WEBP', quality=66, method=6); return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
 
+# words that no part of the first picture uses travel with the parts that do
+def words(first):
+    js = "const fs=require('fs'),vm=require('vm'),c={navigator:{languages:['en']},document:{documentElement:{},querySelectorAll:()=>[]},localStorage:{getItem(){}}};vm.createContext(c);vm.runInContext(fs.readFileSync('words.js','utf8')+';globalThis.Z=JSON.stringify(Words.zh)',c);process.stdout.write(c.Z)"
+    Z = json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True, text=True).stdout); is_in = lambda k, t: k in t or k.replace("'", "\\'") in t; late = [f for _, w, L in PACKS if w != 1 for f in L if f.endswith('.js') and os.path.exists(f)]; after = '\n'.join(read(f) for f in late)
+    B = {k: v for k, v in Z.items() if not is_in(k, first) and is_in(k, after)}; A = {k: v for k, v in Z.items() if k not in B}; s = read('words.js'); m = re.search(r'  const ZH = \{\n.*?\n  \};\n', s, re.S); assert m and len(A) + len(B) == len(Z); print('words', len(A), 'at first,', len(B), 'later')
+    line = lambda D: json.dumps(D, ensure_ascii=False, separators=(',', ':')); return s[:m.start()] + '  const ZH = ' + line(A) + ';\n' + s[m.end():], 'Object.assign(Words.zh,' + line(B) + ');Words.page();\n'
+
 def texts():
     page = read('page.html'); body = re.search(r'<body>\n(.*?)\n<script>', page, re.S)[1]; body = re.sub(r'<div class="first".*?</svg></div>\n', '', body, flags=re.S)
     keys = [k for k in ('quiet', 'court', 'grove', 'cast', 'kiln', 'noir')]; T = {'body.html': body, 'thumb.js': 'Styles.thumbs=' + json.dumps({'quiet': thumb('quiet')}) + ';\n', 'thumbs.js': 'Object.assign(Styles.thumbs,' + json.dumps({k: thumb(k) for k in keys if k != 'quiet'}) + ');Home.shown&&Home.chrome();\n'}
     listed = re.findall(r'<script src="([^"]+)"></script>', page); packed = [f for _, _, L in PACKS for f in L]; miss = [f for f in listed if f not in packed and f != 'logo.js']; assert not miss, miss
     order = [f for f in packed if f in listed]
     with tempfile.TemporaryDirectory() as tmp:
-        A = []; own = [f for f in packed if f not in T]
-        for i, f in enumerate(own): A += [f, f'{tmp}/{i}']
+        A = []; own = [f for f in packed if f not in T and f != 'words-more.js']; one, T['words-more.js'] = words('\n'.join([body] + [read(f) for _, w, L in PACKS if w != 2 for f in L if f not in T and f != 'words.js'])); open(f'{tmp}/words.js', 'w', encoding='utf-8').write(one)
+        for i, f in enumerate(own): A += [f'{tmp}/words.js' if f == 'words.js' else f, f'{tmp}/{i}']
         subprocess.run(['node', '--expose-internals', 'tools/squeeze.js', *A], check=True)
         for i, f in enumerate(own): T[f] = read(f'{tmp}/{i}')
     return T

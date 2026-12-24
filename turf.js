@@ -1,12 +1,12 @@
 /* turf.js: a lawn that is really grass. The garden is looked at once from straight above to learn where grass grows and how high
    the ground lies there; blades are sown on it, and each takes its colour from the light that falls on that very spot. */
 const Turf = (() => {
-  const T = THREE, { clamp } = Form, EDGE = 13, LAWN = Styles.id('lawn'), WILD = Styles.id('ground'), MOSS = Styles.id('moss');
+  const T = THREE, { clamp } = Form, EDGE = 13, LAWN = Styles.id('lawn'), WILD = Styles.id('ground'), LAND = Styles.id('land'), MOSS = Styles.id('moss');
   const WHERE = Place.IN + `
   out vec4 o;
-  void main(){ int id = int(kin().x + .5); float k = id == ${LAWN} || id == ${MOSS} ? 1. : id == ${WILD} ? .5 : 0., h = clamp((vP.y + 16.)/32., 0., .9999)*255.; o = vec4(k, floor(h)/255., fract(h), 1.); }`;
+  void main(){ int id = int(kin().x + .5); float k = id == ${LAWN} || id == ${MOSS} ? 1. : id == ${WILD} || id == ${LAND} ? .5 : 0., h = clamp((vP.y + 16.)/32., 0., .9999)*255.; o = vec4(k, floor(h)/255., fract(h), 1.); }`;
   const BLADE = near => (near ? '#define NEAR\n' : '') + Skin.SKY + `
-  in vec3 position; in vec4 at; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition, uSunC, uBlade; uniform vec4 uPlot; uniform vec2 uWind; uniform float uFar, uNear; uniform sampler2D uAbove; out vec3 vC;
+  in vec3 position; in vec4 at; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition, uSunC, uBlade; uniform vec4 uPlot; uniform vec2 uWind; uniform float uFar, uNear, uShore; uniform sampler2D uAbove; out vec3 vC;
   #ifdef NEAR
   uniform sampler2D uWhere; uniform vec3 uRing;
   #endif
@@ -20,6 +20,7 @@ const Turf = (() => {
     #else
     vec3 g = at.xyz; float wild = step(1., at.w), r = at.w - wild, room = 1.;
     #endif
+    if (g.y < uShore + .05) { gl_Position = vec4(2., 2., 2., 1.); vC = vec3(0); return; }
     float a = fract(r*97.31), b = fract(r*571.7), c = fract(r*331.3), d = fract(r*1031.7), t = position.y; vec3 V = cameraPosition - g; float D = length(V), m = D*uBlade.y; V /= D;
     // mown short in the garden; beyond it long, uneven and in drifts
     float drift = patchy(g.xz*.55)*.6 + patchy(g.xz*1.7 + 9.)*.4, tall = mix(.034 + .034*b, .05 + .2*b*b*smoothstep(.3, .75, drift) + .05*c, wild)*uBlade.z*(.35 + .65*room), wide = max(mix(.0042, .0052, wild)*(.7 + .6*c), m*1.2)*room, yaw = a*6.2832, lean = (.2 + .8*d)*tall*mix(.7, .95, wild);
@@ -30,13 +31,13 @@ const Turf = (() => {
     float side = dot(dir, uSunD.xz)*.3*sun.g, thru = pow(max(0., dot(-V, uSunD)), 4.)*sun.g*1.1*t;
     vec3 tone = mix(vec3(.86, 1., .8), vec3(1.3, 1.16, .8), c*c*mix(.7, 1., wild)); if (d > .93) tone = mix(tone, vec3(1.75, 1.42, .95), .55);
     vC = light*tone*mix(.5, 1.36 + .2*wild, t)*(.84 + .32*b)*(1. + side)*(1. + thru);
-    vC = mix(vC, dome(vec3(-V.x, .02, -V.z), .3)*2.1, 1. - exp(-pow(max(0., D - uNear)/uFar, 1.25))); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.);
+    vec4 hz = mist(V, max(0., D - uNear)/uFar); vC = mix(vC, hz.rgb, 1. - (1. - hz.a)*exp(-dew(g, D))); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.);
   }`;
   const PAINT = 'in vec3 vC; out vec4 o; void main(){ o = vec4(clamp(vC, 0., 60.), .5); }';
 
   // draws only what is solid, from above, into rt
-  function above(S, t, rt, coat) { const r = S.r, U = S.U, was = r.getRenderTarget(), old = [], bg = S.scene.children[1], cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha(), k = [U.uFar.value, U.uCut.value.w, U.uTurfK.value, U.uSweepW.value]; U.uFar.value = 1e7; U.uCut.value.w = 999; U.uTurfK.value = 0; U.uSweepW.value = 0; bg.visible = false; S.extra?.forEach(q => { q.visible = false; }); for (const f of S.floors) { old.push(f.solid.material, f.leaves?.visible, f.glass?.visible, f.group.position.y); if (f.leaves) f.leaves.visible = false; if (f.glass) f.glass.visible = false; f.group.position.y = 0; if (coat) f.solid.material = coat; }
-    r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(S.scene, t.cam); r.setRenderTarget(was); r.setClearColor(cc, ca); bg.visible = true; S.extra?.forEach(q => { q.visible = true; }); S.floors.forEach((f, i) => { f.solid.material = old[i * 4]; if (f.leaves) f.leaves.visible = old[i * 4 + 1]; if (f.glass) f.glass.visible = old[i * 4 + 2]; f.group.position.y = old[i * 4 + 3]; }); [U.uFar.value, U.uCut.value.w, U.uTurfK.value, U.uSweepW.value] = k; }
+  function above(S, t, rt, coat) { const r = S.r, U = S.U, was = r.getRenderTarget(), old = [], bg = S.scene.children[1], cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha(), k = [U.uFar.value, U.uCut.value.w, U.uTurfK.value, U.uSweepW.value, U.uDew.value.x]; U.uDew.value.x = 0; U.uFar.value = 1e7; U.uCut.value.w = 999; U.uTurfK.value = 0; U.uSweepW.value = 0; bg.visible = false; S.extra?.forEach(q => { q.visible = false; }); for (const f of S.floors) { old.push(f.solid.material, f.leaves?.visible, f.glass?.visible, f.group.position.y); if (f.leaves) f.leaves.visible = false; if (f.glass) f.glass.visible = false; f.group.position.y = 0; if (coat) f.solid.material = coat; }
+    r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(S.scene, t.cam); r.setRenderTarget(was); r.setClearColor(cc, ca); bg.visible = true; S.extra?.forEach(q => { q.visible = true; }); S.floors.forEach((f, i) => { f.solid.material = old[i * 4]; if (f.leaves) f.leaves.visible = old[i * 4 + 1]; if (f.glass) f.glass.visible = old[i * 4 + 2]; f.group.position.y = old[i * 4 + 3]; }); [U.uFar.value, U.uCut.value.w, U.uTurfK.value, U.uSweepW.value, U.uDew.value.x] = k; }
 
   function grow(S) {
     const b = S.box, cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, half = clamp(Math.max(b[3] - b[0], b[5] - b[2]) / 2 + EDGE, 18, 60), size = half * 2, n = S.small ? 768 : 1024, cam = new T.OrthographicCamera(-half, half, half, -half, 1, 260); cam.position.set(cx, 120, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();

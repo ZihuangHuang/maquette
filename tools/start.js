@@ -32,8 +32,9 @@
   }
   (function step() { if (gone) return; goal += (.985 - goal) * .0006; at = Math.max(at, Math.min(1, goal)); var d = at - ink; ink = Math.min(1, fly ? ink + Math.max(.03, d * .16) : ink + Math.max(Math.min(d, .002), d * .07)); paint(); first.setAttribute('aria-valuenow', Math.round(ink * 100)); requestAnimationFrame(step); })();
   function leave() { first.className = 'first gone'; setTimeout(function () { gone = true; if (first.parentNode) first.parentNode.removeChild(first); }, 520); }
-  // The app calls this once its own sheet lies there, and says where the plan is on it. The drawing moves to that place and gives way
-  self.maquetteReady = function (r) { if (self.maquetteUp) return; self.maquetteUp = true; tell(''); at = goal = 1; if (r && !calm && ink > .02) { fly = { r: r, t: now() }; } else { ink = 1; leave(); } };
+  // The app calls this once its own sheet lies there, and says where the plan is on it. The drawing moves to that place and gives way.
+  // A link to one house shows another plan than the one drawn here, so there the drawing only fades
+  self.maquetteReady = function (r) { if (self.maquetteUp) return; self.maquetteUp = true; tell(''); at = goal = 1; if (r && !calm && ink > .02 && !/[?&]house=/.test(location.search)) { fly = { r: r, t: now() }; } else { ink = 1; leave(); } };
   self.maquetteDrawn = function () { return !gone && !self.maquetteUp && ink > .02; };
 
   // what is said, and only when there is something to say
@@ -50,7 +51,7 @@
   function stop(en, cn, again) { if (dead || leaving) return; dead = true; tell(''); note.className = 'on box'; note.textContent = say(en, cn); if (again) { var b = doc.createElement('button'); b.type = 'button'; b.textContent = say('Try again', '再试一次'); b.onclick = again; note.appendChild(b); } }
 
   // ---------- what is kept on this device ----------
-  var DB = null, keys = {}, held = {};
+  var DB = null, keys = {}, held = {}, saves = [];
   function openDB() { return new Promise(function (ok) { var r, over = false, end = function (v) { if (!over) { over = true; ok(v); } }; try { r = indexedDB.open('maquette-app', 1); } catch (e) { return end(null); } if (!r) return end(null); r.onupgradeneeded = function () { r.result.createObjectStore('bits'); r.result.createObjectStore('sets'); }; r.onsuccess = function () { r.result.onversionchange = function () { r.result.close(); DB = null; }; end(r.result); }; r.onerror = r.onblocked = function () { end(null); }; setTimeout(function () { end(null); }, 2000); }); }
   function tx(store, mode, f) { return new Promise(function (ok) { if (!DB) return ok(null); try { var t = DB.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = function () { ok(r ? r.result : true); }; t.onerror = t.onabort = function () { ok(null); }; } catch (e) { ok(null); } }); }
   // a piece is a name made from what is in it, and a length; a pack is several pieces that are opened together
@@ -70,7 +71,7 @@
     fetch('packs/' + j.n, o).then(function (r) {
       if (over) return; if (r.status === 404 || r.status === 410) { var e = new Error('gone'); e.gone = true; throw e; } if (r.status === 416 || j.have && r.status !== 206) { if (j.counts) sum -= j.have; j.got = []; j.have = 0; } if (!r.ok) throw new Error(r.status);
       if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { if (!over) add(j, new Uint8Array(b)); }); var rd = r.body.getReader(); return (function step() { return rd.read().then(function (q) { if (over || q.done) return; add(j, q.value); return step(); }); })();
-    }).then(function () { if (over) return; if (j.have > j.z) { if (j.counts) sum -= j.have; j.got = []; j.have = 0; } if (j.have !== j.z) throw new Error('short'); end(); var a = new Uint8Array(j.z), i = 0; j.got.forEach(function (g) { a.set(g, i); i += g.length; }); j.got = null; most = Math.min(6, most + 1); tx('bits', 'readwrite', function (s) { return s.put(a.buffer, j.n); }).then(function (r) { if (r) keys[j.n] = 1; }); j.ok(a); pump(); }).catch(fail);
+    }).then(function () { if (over) return; if (j.have > j.z) { if (j.counts) sum -= j.have; j.got = []; j.have = 0; } if (j.have !== j.z) throw new Error('short'); end(); var a = new Uint8Array(j.z), i = 0; j.got.forEach(function (g) { a.set(g, i); i += g.length; }); j.got = null; most = Math.min(6, most + 1); saves.push(tx('bits', 'readwrite', function (s) { return s.put(a.buffer, j.n); }).then(function (r) { if (r) keys[j.n] = 1; })); j.ok(a); pump(); }).catch(fail);
   }
   // A piece that had begun and stops while others still flow is stuck. One that has not begun may only be waiting for its turn
   setInterval(function () { var t = now(), flows = t - last < 1500; live.slice().forEach(function (j) { if (t - j.at > (j.began ? flows ? 3000 : 4500 : flows ? 12000 : 7000 + Math.min(j.tries, 4) * 2000)) j.cut(); }); }, 600);
@@ -95,14 +96,14 @@
   function run(set) {
     ran = set; var one = packs(set, 1), two = packs(set, 2), k = 0; self.maquetteVersion = set.v; count(one); var got = one.map(safe); got.forEach(function (q) { q.catch(function () { }); }); mark();
     return got.reduce(function (chain, g) { return chain.then(function () { return g; }).then(put); }, Promise.resolve()).then(function () {
-      whole = true; var begun = Begin.go(), L = Promise.all(bits(two).map(piece)); L.catch(function () { });
+      whole = true; lazy(true); var begun = Begin.go(), L = Promise.all(bits(two).map(piece)); L.catch(function () { });
       // the rest of the app is put in place when the first picture has come to rest, or at once if it is needed
       return L.then(function () { return begun ? Begin.rest() : null; }).then(function () { return two.reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(begun ? slowly : put); }, Promise.resolve()); });
     // what is only needed once somebody brings a picture of a drawing comes last
     }).then(function () { return packs(set, 4).reduce(function (chain, p) { return chain.then(function () { return safe(p); }).then(put); }, Promise.resolve()); }).then(function () { keep(set); });
   }
   // the set is complete: note that, and let go of what only older ones needed
-  function keep(set) { if (!has(set.packs)) return Promise.resolve(false); return tx('sets', 'readwrite', function (s) { return s.put(set, set.n); }).then(function (ok) { if (!ok) return false; return Promise.all([tx('sets', 'readonly', function (s) { return s.getAll(); }), tx('bits', 'readonly', function (s) { return s.getAllKeys(); })]).then(function (r) { var L = (r[0] || []).sort(function (a, b) { return b.n - a.n; }), use = {}; L.slice(0, 1).concat(ran ? [ran] : []).forEach(function (q) { bits(q.packs).forEach(function (b) { use[b[0]] = 1; }); }); tx('sets', 'readwrite', function (s) { L.slice(1).forEach(function (q) { s.delete(q.n); }); }); tx('bits', 'readwrite', function (s) { (r[1] || []).forEach(function (k) { if (!use[k]) s.delete(k); }); }); return true; }); }); }
+  function keep(set) { return Promise.all(saves.splice(0)).then(function () { return has(set.packs) && tx('sets', 'readwrite', function (s) { return s.put(set, set.n); }); }).then(function (ok) { if (!ok) return false; return Promise.all([tx('sets', 'readonly', function (s) { return s.getAll(); }), tx('bits', 'readonly', function (s) { return s.getAllKeys(); })]).then(function (r) { var L = (r[0] || []).sort(function (a, b) { return b.n - a.n; }), use = {}; L.slice(0, 1).concat(ran ? [ran] : []).forEach(function (q) { bits(q.packs).forEach(function (b) { use[b[0]] = 1; }); }); tx('sets', 'readwrite', function (s) { L.slice(1).forEach(function (q) { s.delete(q.n); }); }); tx('bits', 'readwrite', function (s) { (r[1] || []).forEach(function (k) { if (!use[k]) s.delete(k); }); }); return true; }); }); }
   // is there a newer version? It is fetched quietly and used from the next opening on, or as soon as the person says so
   var newest = function () { return fetch('version.json?' + now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
   function update(set) { if (!set || set.n <= ran.n) return; Promise.all(bits(set.packs).filter(function (b) { return !keys[b[0]]; }).map(fetchBit)).then(function () { return keep(set); }).then(function (ok) { if (ok) news(); }).catch(function () { }); }
@@ -127,6 +128,6 @@
     });
   }
   function clean() { try { DB && DB.close(); indexedDB.deleteDatabase('maquette-app'); } catch (e) { } setTimeout(function () { location.reload(); }, 200); }
-  // The installed copy works without a connection. What is seldom needed is fetched for it once everything else is there
-  function lazy() { if (self.top !== self || location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' || !navigator.serviceWorker) return; navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { r.active && r.active.postMessage('shelf'); }, 4000); }).catch(function () { }); }
+  // The installed copy works without a connection, from the first picture on. What is seldom needed is fetched for it once everything else is there
+  function lazy(early) { if (self.top !== self || location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' || !navigator.serviceWorker) return; navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { if (!early) setTimeout(function () { r.active && r.active.postMessage('shelf'); }, 4000); }).catch(function () { }); }
 })();

@@ -323,11 +323,17 @@ const Sight = (() => {
     const A = areas(T).filter(a => a.v > 18); return A.length ? Math.max(...A.map(a => a.v)) : 0;
   }
 
+  // A drawing without any plan in it may say itself what it is
+  function* other(img, R, given) {
+    const S = R.seen, k = R.k; let T = given || []; if (!given && S?.word) for (const gap of [15, 4]) { const { w, h } = S, word = S.word.slice(); for (let y = 0; y < h; y++) { let last = -99; for (let x = 0; x < w; x++) if (word[y * w + x] > 120) { if (x - last < gap) word.fill(255, y * w + last + 1, y * w + x); last = x; } } T = T.concat(yield* words(img, { M: [1 / k, 0, 0, 0, 1 / k, 0, 0, 0, 1] }, undefined, { w, h, word }, 80)); if (T.some(t => /[平立剖]面/.test(t.s))) break; }
+    const is = q => T.some(t => q.test(t.s)); return is(/平面|\bplan\b/i) ? '' : is(/剖面|\bsection\b/i) ? 'section' : is(/立面|\belevation\b/i) ? 'elevation' : '';
+  }
+
   // ---------- the whole building ----------
   // o: { text: what is known to be written, in spots of the picture, mpp: metres to a spot of the picture if known, large: how large the
   // upright pictures may be that are shown under the house }
   function* read(img, o = {}) {
-    const R = yield* sheets(img, o), given = o.text?.length ? o.text : null; if (!R.list.length) return R; const letters = !given && typeof GLYPHS !== 'undefined'; if (letters) R.whole = yield* around(img, R);
+    const R = yield* sheets(img, o), given = o.text?.length ? o.text : null; const letters = !given && typeof GLYPHS !== 'undefined'; if (!R.list.length) { if (letters || given) R.not = yield* other(img, R, given); return R; } if (letters) R.whole = yield* around(img, R);
     for (const s of R.list) {
       if (given) { const I = back(s.M), k = s.zoom; s.text = given.map(t => ({ ...t, a: go(I, ...t.a), b: go(I, ...t.b), h: t.h * k })); } else s.text = letters ? yield* words(img, s) : [];
       if (o.mpp) { s.mpp = o.mpp / s.zoom; s.how = 'told'; } else { yield 'Working out the size…'; s.Q = Scan.ink(s.img); s.own = measure(s, s.Q); yield; }

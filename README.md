@@ -4,11 +4,12 @@
 
 Turn a flat drawing into a furnished 3D house you can walk through: https://zihuanghuang.github.io/maquette/
 
-Open a floor plan as a PDF, picture or SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it, and a hole in the artwork becomes a courtyard.
+Open a floor plan as a PDF, a screenshot, a photo or an SVG, photograph a sketch, or draw one with a finger. Maquette reads the walls, windows, doors, stairs and rooms, builds the house at its real size, furnishes it and plants a garden. Artwork that is not a plan becomes a house shaped like it, and a hole in the artwork becomes a courtyard.
 
 - **Look around:** turn the house, lift its floors apart, walk through the rooms or take a guided tour.
-- **Change it:** six contemporary styles, any hour of the day, and other finishes or furniture for whatever you press. Two versions can be compared side by side.
-- **Keep it:** save a picture, a film of the tour, or the whole house as one web page.
+- **Change it:** six contemporary styles, four settings (meadow, lake, hills, city street), any hour of the day, and other finishes, furniture or pictures for whatever you press. Two versions can be compared side by side.
+- **Keep it:** save a picture, a coloured plan of every floor, a film of the tour, or the whole house as one web page.
+- **Send it:** a house travels as one `.maquette` file, all houses together as a backup, and somebody's choices as a short message.
 - **Model studio:** the same artwork as a layered model, with stacked sheets, pins or soft shapes.
 
 Every button shows its name, and **What the buttons do**, at the top of the menu, explains each one.
@@ -26,7 +27,8 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Step | Files |
 |---|---|
 | Read exact lines from a PDF or SVG | `plans.js`, `cad.js` |
-| Read a picture, a photo or a sketch | `paper.js`, `trace.js`, `scan.js` |
+| See a plan in a picture or photo: walls, openings, lettering | `eye.js` with the trained weights in `eyes.js` and `glyphs.js`, `sight.js` |
+| Read a sketch, and clean sheets without a trained eye | `reader.js`, `paper.js`, `trace.js`, `scan.js` |
 | Turn artwork into a house | `art.js` |
 | Name and furnish rooms, fill in what is missing | `fit.js`, `mend.js` |
 | Correct what was misread | `edit.js` |
@@ -34,12 +36,22 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Compose the facade: terrace roof, entrance, window panels | `front.js` |
 | Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
 | Change finishes and furniture, compare two versions | `mine.js`, `swap.js`, `versus.js` |
+| Wall art and bathrooms | `hang.js`, `paint.js` |
+| Settings around the house | `scene.js`, `places.js` |
+| Houses as files, backups and links | `keep.js` |
+| Somebody's choices as a message | `choice.js` |
+| Coloured floor plans | `leaf.js` |
 | Grass | `turf.js` |
 | Show it and walk through it | `place.js`, `walk.js`, `roam.js`, `home.js` |
 
+## A link to one house
+
+A file made with **Send this house** can stand on this site: put it into `houses/` as `NAME.maquette`, and `?house=NAME` at the end of the address opens it.
+Whatever is put there is public.
+
 ## Putting a new version online
 
-`page.html` is the app with its files side by side: open that one while working on it. `python3 tools/pack.py 16` then makes what is
+`page.html` is the app with its files side by side: open that one while working on it. `python3 tools/pack.py 17` then makes what is
 sent to people: `index.html` with the start code in it, the packed files in `packs/`, `version.json`, and the number in `sw.js`.
 The start code (`tools/start.js`) fetches those pieces, keeps each one on the device, goes on where a weak connection broke off,
 and starts from what is kept from the second opening on.
