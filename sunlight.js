@@ -23,7 +23,7 @@ const Sunlight = (() => {
   // which season that is there. Close to the equator there are none
   const season = (s, [m, d]) => { if (abs(s.lat) < 10) return ''; const n = m * 100 + d, i = (n >= 320 && n < 621 ? 0 : n >= 621 && n < 922 ? 1 : n >= 922 && n < 1221 ? 2 : 3) + (s.lat < 0 ? 2 : 0); return zh() ? ['春季', '夏季', '秋季', '冬季'][i % 4] : ['spring', 'summer', 'autumn', 'winter'][i % 4]; };
   const WIND = [['south', '正南'], ['south-west', '西南'], ['west', '正西'], ['north-west', '西北'], ['north', '正北'], ['north-east', '东北'], ['east', '正东'], ['south-east', '东南']], wind = az => WIND[(round(az / (PI / 4)) + 8) % 8][zh() ? 1 : 0], spell = v => { const m = round(v * 60), a = floor(m / 60), b = m % 60; return a && b ? tr('{h} h {m} min', { h: a, m: b }) : a ? tr('{h} h', { h: a }) : tr('{m} min', { m: b }); };
-  const placed = s => s.name ? s.name[zh() ? 1 : 0] : `${abs(s.lat).toFixed(2)}° ${s.lat < 0 ? 'S' : 'N'}, ${abs(s.lon).toFixed(2)}° ${s.lon < 0 ? 'W' : 'E'}`;
+  const placed = s => s.name ? s.name[zh() ? 1 : 0] : zh() ? `${s.lat < 0 ? '南纬' : '北纬'} ${abs(s.lat).toFixed(2)}°，${s.lon < 0 ? '西经' : '东经'} ${abs(s.lon).toFixed(2)}°` : `${abs(s.lat).toFixed(2)}° ${s.lat < 0 ? 'S' : 'N'}, ${abs(s.lon).toFixed(2)}° ${s.lon < 0 ? 'W' : 'E'}`;
 
   // ---------- changing something ----------
   const sun = () => h.P?.sun, on = () => Sun.real(h.P);
