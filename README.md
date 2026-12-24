@@ -42,7 +42,10 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Somebody's choices as a message | `choice.js` |
 | Coloured floor plans | `leaf.js` |
 | Grass | `turf.js` |
+| Real sunlight: where the sun stands, the cities, hours of sun in each room, the sheet and the sun's path | `sun.js`, `cities.js`, `sunhours.js`, `sunlight.js` |
 | Show it and walk through it | `place.js`, `walk.js`, `roam.js`, `home.js` |
+
+`node tests/sun.js`, `node tests/cities.js` and `node tests/sunhours.js` check the sums behind the real sunlight, without a browser.
 
 ## A link to one house
 

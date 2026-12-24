@@ -294,7 +294,7 @@ const Scene = (() => {
     U.uFlip.value = 1; U.uCut.value.set(0, -1, 0, -lake.y - .01); U.uLakeK.value = 0; U.uLakeT.value = S.white; S.shaders(); r.setRenderTarget(S.lakeT); r.setClearColor(0, 1); r.clear(); r.render(S.scene, q); r.setRenderTarget(g); U.uFlip.value = 0; U.uCut.value.copy(cut); U.uLakeK.value = 1; U.uLakeT.value = S.lakeT.texture; hide.forEach(o => { o.visible = true; }); S.shaders(); }
 
   // buildings throw shadows too; they have no part in anything else that is drawn from the sun
-  function cast(S, on) { for (const f of S.floors) { const m = f.built; if (!m) continue; [m.material, m.cast] = [m.cast, m.material]; m.layers.set(on ? 0 : 2); } }
+  function cast(S, on) { if (S.alone) return; /* in real sunlight nothing that was only made up shades the house */ for (const f of S.floors) { const m = f.built; if (!m) continue; [m.material, m.cast] = [m.cast, m.material]; m.layers.set(on ? 0 : 2); } }
 
   // ---------- choosing ----------
   function picker(now, set) { const el = Viewer.el, tr = Words.t; return el('div', { class: 'h-places' }, el('b', { text: tr('Setting') }), el('div', { role: 'radiogroup', 'aria-label': tr('Setting') }, LIST.map(q => el('button', { type: 'button', role: 'radio', 'aria-checked': q.key === now, title: tr(q.line), onclick: () => set(q.key) }, el('i', { style: `background-image:url("${PICS[q.key] || ''}")` }), el('span', { text: tr(q.name) }))))); }

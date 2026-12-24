@@ -8,10 +8,10 @@ read = lambda f: open(f, encoding='utf-8').read()
 BIT = 30000
 # when: 1 before the first picture; 3 before it on a computer, later on a phone; 2 once the first picture stands. LATE comes after all of those
 PACKS = [('engine', 1, ['vendor/three-core.js']),
-         ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js', 'skin.js', 'dawn.js', 'place.js', 'turf.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
+         ('page', 1, ['body.html', 'style.css', 'home.css', 'compat.js', 'words.js', 'care.js', 'trace.js', 'viewer.js', 'cad.js', 'fit.js', 'form.js', 'styles.js', 'thumb.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'garden.js', 'dress.js', 'mend.js', 'works.js', 'skin.js', 'dawn.js', 'place.js', 'turf.js', 'sun.js', 'walk.js', 'swap.js', 'versus.js', 'roam.js', 'home.js', 'homes.js', 'begin.js']),
          ('rays', 3, ['rays.js']),
          ('sets', 2, ['sets.js']),
-         ('more', 2, ['words-more.js', 'vendor/three-more.js', 'thumbs.js', 'places.js', 'paint.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'film.js', 'about.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
+         ('more', 2, ['words-more.js', 'vendor/three-more.js', 'thumbs.js', 'places.js', 'paint.js', 'scan.js', 'art.js', 'paper.js', 'engine.js', 'pad.js', 'plans.js', 'edit.js', 'reader.js', 'choice.js', 'leaf.js', 'film.js', 'about.js', 'cities.js', 'sunhours.js', 'sunlight.js', 'keep.js', 'samples.js', 'studio.js', 'app.js']),
          ('eyes', 2, ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'])]
 LATE = {'eyes'}
 LZ = [{'id': lzma.FILTER_LZMA1, 'dict_size': 1 << 22, 'lc': 3, 'lp': 0, 'pb': 0, 'nice_len': 273, 'mf': lzma.MF_BT4, 'depth': 1000, 'mode': lzma.MODE_NORMAL}]

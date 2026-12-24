@@ -104,5 +104,5 @@ const Works = (() => {
   const run = async (kind, q, on) => { const my = ++turns, need = newer(q); if (need) { const late = sets(); if (late) { live?.ok(false); await late; if (my !== turns) return false; } } return ask(kind, q, on, need); };
   const ask = (kind, q, on, need) => new Promise((ok, no) => { live?.ok(false); const job = live = { id: ++count, kind, q, on, ok, no }, h = helper(kind, need && typeof Sets !== 'undefined'); if (h) h.postMessage({ id: job.id, kind, q }); else setTimeout(() => here(job), 0); });
   const stop = () => { turns++; live?.ok(false); live = null; w?.postMessage({ id: ++count }); };
-  return { run, stop, helper, sets, get job() { return live?.kind || ''; }, get beside() { return !!w && ready; } };
+  return { run, stop, helper, sets, tree, get job() { return live?.kind || ''; }, get beside() { return !!w && ready; } };
 })();
