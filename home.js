@@ -35,7 +35,7 @@ const Home = (() => {
   // works.js does the heavy part beside the page; the house arrives first, what the light needs a moment later
   let resting = false, refit = false; const quit = () => { if (!filming) return; if (tour) stopTour(); else filming = null; }, hold = on => { if (on) quit(); resting = on; if (!on) wake(); }; // a film ends when something else comes to the front
   // a corrected plan: the house sinks, and rises again as it should have been
-  function redo(D) { stop('day'); S.U.uLampT.value = 1; P.seen = true; if (P.sample) on.own?.(P); const was = P.D; P.first ||= slim(P.D); P.D = D; refit = true; if (mode !== 'out') setMode('out'); chrome(); keep(); return raise(false, 'Raising the walls…').catch(e => { P.D = was; refit = false; keep(); throw e; }); }
+  function redo(D) { stop('day'); S.U.uLampT.value = 1; P.seen = true; if (P.sample) on.own?.(P); const was = P.D; P.first ||= slim(P.D); P.D = Ids.give(D); refit = true; if (mode !== 'out') setMode('out'); chrome(); keep(); return raise(false, 'Raising the walls…').catch(e => { P.D = was; refit = false; keep(); throw e; }); }
   const order = () => ({ lean: S.care > 0, D: structuredClone(P.D), style: P.style, fine: Form.fine, texel: texel(), mine: P.mine ? structuredClone(P.mine) : null, place: where(), trees: !S.trees });
   // where the house stands. A version that is only being compared stands where yours does
   const where = () => Scene.of(lent ? { ...P, style: lent.style } : P);
@@ -412,7 +412,7 @@ const Home = (() => {
   addEventListener('pagehide', () => trying()); document.addEventListener('visibilitychange', () => { if (document.hidden) trying(); });
   function keep() { if (!P || P.quiet) return; try { localStorage.setItem(KEY, JSON.stringify(record())); } catch { } on.keep?.(P); }
   async function open(p, o = {}) {
-    mount(); quit(); on = { ...on, ...o }; P = { style: 'quiet', hour: null, ...p }; H = null; me = null; tour = null; tw = []; want = null; mode = 'out'; floor = -1; sheet = ''; live = ready = false; lit = 0; noted = null; shown = true; ui.root.hidden = false; document.body.classList.add('at-home'); ui.light.hidden = true; reach(); if (S?.cut || !S && !setUp()) { chrome(); gone(); return; } size(); chrome(); if (!raf) raf = requestAnimationFrame(frame); if (!P.quiet) { trying(P); keep(); } Works.helper(); const up = raise(true); await nap(60); S.ready(); L.learn(); await up;
+    mount(); quit(); on = { ...on, ...o }; P = Ids.adopt({ style: 'quiet', hour: null, ...p }); H = null; me = null; tour = null; tw = []; want = null; mode = 'out'; floor = -1; sheet = ''; live = ready = false; lit = 0; noted = null; shown = true; ui.root.hidden = false; document.body.classList.add('at-home'); ui.light.hidden = true; reach(); if (S?.cut || !S && !setUp()) { chrome(); gone(); return; } size(); chrome(); if (!raf) raf = requestAnimationFrame(frame); if (!P.quiet) { trying(P); keep(); } Works.helper(); const up = raise(true); await nap(60); S.ready(); L.learn(); await up;
   }
   // the rest of the app has arrived and takes over what is standing
   function join(o) { on = { ...on, ...o }; if (!P) return; if (ui.msg.textContent === tr('One moment, this part is still arriving…')) say(''); chrome(); if (!P.quiet) on.keep?.(P); }

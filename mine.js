@@ -1,5 +1,5 @@
 /* mine.js: what people choose for themselves. A style gives every surface a material; here one piece, one room or the
-   whole house can have another. Choices are kept by place, not by number, so they survive a corrected plan. */
+   whole house can have another. Choices are kept by names that last (see ids.js), so they survive a corrected plan. */
 const Mine = (() => {
   const { paint, cloth, metal, slab, boards, clad, wood } = Styles.make, from = (s, n, o) => ({ ...Styles.look(s, n), ...o });
   const brick = (a, b, c) => ({ a, b, c, tex: 'plaster', s: 2.2, r: .92, n: .7, v: .16, lay: 'bond', L: .24, W: .072, j: .01 }), velvet = (a, b) => cloth(a, b, { sheen: 1.1, n: .18, r: .8 }), pile = (a, b) => ({ a, b, tex: 'carpet', s: 1.6, r: 1, n: 1.2, sheen: .25 }), hide = (a, b) => ({ a, b, tex: 'leather', s: 2.4, r: .42, n: .6, v: .12 }), gloss = a => paint(a, { tex: 'flat', r: .42, n: .1 }), block = (a, b, t, o) => slab(a, b, t, { lay: 'none', s: .6, ...o }), strip = (a, b, c) => ({ a, b, c, tex: 'plaster', s: 3, r: .2, n: .3, v: .45, lay: 'grid', L: .145, W: .0215, j: .0028, turn: 1, hand: 1 }), square = (a, b, c, o) => ({ a, b, c, tex: 'plaster', s: 1.6, r: .13, n: .35, v: .2, lay: 'grid', L: .1, W: .1, j: .0026, hand: 1, ...o }), six = (a, b, c) => ({ a, b, c, tex: 'plaster', s: 2, r: .38, n: .2, v: .22, lay: 'hex', L: .052, W: .052, j: .0026 }), cement = (a, b) => ({ a, b, tex: 'flat', s: .55, r: .64, n: .12, v: .1 }), tile = (a, b) => from('court', 'roof.tile', { a, b, c: undefined });
@@ -37,10 +37,8 @@ const Mine = (() => {
   const KIND = { bed: ['Bed', '床', 1], stand: ['Bedside table', '床头柜', 1], bench: ['Bench', '长凳', 1], sofa: ['Sofa', '沙发', 1], armchair: ['Armchair', '单人椅', 1], coffee: ['Coffee table', '茶几', 1], side: ['Side table', '边几', 1], lamp: ['Floor lamp', '落地灯', 1], rug: ['Rug', '地毯'], chair: ['Chairs', '椅子', 1], stool: ['Stools', '吧凳', 1], table: ['Table', '餐桌', 1], island: ['Kitchen island', '厨房中岛', 1], counter: ['Kitchen', '厨房'], fridge: ['Fridge', '冰箱'], wardrobe: ['Wardrobe', '衣柜'], closet: ['Wardrobe', '衣柜'], shelf: ['Bookcase', '书架', 1], desk: ['Desk', '书桌', 1], vanity: ['Washstand', '洗手台', 1], wc: ['Toilet', '马桶'], tub: ['Bath', '浴缸', 1], shower: ['Shower', '淋浴'], perch: ['Stool', '小凳', 1], towels: ['Towels', '毛巾', 1], bin: ['Waste bin', '垃圾桶'], bathmat: ['Bath mat', '浴室地垫'], tv: ['TV wall', '电视墙', 1], console: ['Console', '玄关柜', 1], isle: ['Dressing island', '衣帽间中岛'], washer: ['Washing machine', '洗衣机'], airer: ['Drying rack', '晾衣架'], basket: ['Basket', '篮子'], plant: ['Plant', '绿植', 1], altar: ['Altar', '神龛', 1], zafu: ['Cushion', '蒲团'], teatable: ['Tea table', '茶桌', 1], planter: ['Planter', '花箱'], lounger: ['Sun lounger', '躺椅'], car: ['Car', '汽车'], door: ['Door', '门'], pic: ['Wall piece', '挂画', 1] };
 
   // ---------- where a choice belongs ----------
-  const at = v => (Math.round(v * 10) / 10).toFixed(1), key = (it, k) => `${it.k}:${k}:${at(it.x)}:${at(it.y)}` + (it.k === 'pic' ? ':' + at(it.up) : '');
-  // a room is known by a point well inside it
-  const roomKey = r => { const q = r.at ||= Cad.pole ? Cad.pole(r.p) : [(r.box[0] + r.box[2]) / 2, (r.box[1] + r.box[3]) / 2]; return `${r.storey}:${at(q[0])}:${at(q[1])}`; };
-  const roomOf = (H, t) => { const [k, x, y] = t.split(':').map(Number); return H.rooms.find(r => r.storey === k && House.within([x, y], r.p)); };
+  // both by names that last: a piece as its part says, a room as the plan calls it (see ids.js)
+  const roomKey = r => r.key, roomOf = (H, t) => H.rooms.find(r => r.key === t);
   const look = k => FIN[k]?.[2] || Styles.look(...k.split('/'));
 
   // ---------- putting choices on a finished house ----------
@@ -61,5 +59,5 @@ const Mine = (() => {
   function origin(floors, hit) { let any = -1; for (const f of floors) { if (!f.first) continue; const g = f.solid.geometry.attributes, A = g.info.array, Q = g.part.array, F = f.first; for (let i = 0; i < Q.length; i++) if (Q[i] === hit.part && A[i * 4] === hit.m) { if (A[i * 4 + 1] === hit.room) return F[i]; any = F[i]; } } return any < 0 ? hit.m : any; }
   // which of its materials a piece shows, the one under the finger first
   function shows(floors, part, first) { const n = new Map(); let all = 0; for (const f of floors) { const g = f.solid.geometry, A = g.attributes, Q = A.part.array, N = A.info.array, P = A.position.array, I = g.index.array, F = f.first; for (let i = 0; i < I.length; i += 3) { const v = I[i]; if (Q[v] !== part) continue; const a = v * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], q = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2], m = Math.hypot(y * w - z * q, z * u - x * w, x * q - y * u), s = F ? F[v] : N[v * 4]; n.set(s, (n.get(s) || 0) + m); all += m; } } return [...n].filter(([s, m]) => FAMILY[Styles.SLOTS[s]] && (m > all * .006 || s === first)).sort((a, b) => (b[0] === first) - (a[0] === first) || b[1] - a[1]).map(([s]) => Styles.SLOTS[s]); }
-  return { FIN, FAM, FAMILY, KIND, key, roomKey, roomOf, look, apply, shows, origin, name: (q, zh) => q[zh ? 1 : 0] };
+  return { FIN, FAM, FAMILY, KIND, roomKey, roomOf, look, apply, shows, origin, name: (q, zh) => q[zh ? 1 : 0] };
 })();

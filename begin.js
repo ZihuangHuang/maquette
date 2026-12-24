@@ -42,22 +42,22 @@ const Parcel = (() => {
   const words = (t, most) => typeof t === 'string' ? t.replace(/[\u0000-\u001f\u007f\u2028-\u202e\u2066-\u2069]+/g, ' ').slice(0, most) : '', pic = (t, most = 9e5) => typeof t === 'string' && t.length < most && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(t) ? t : '', plainWord = t => typeof t === 'string' && /^[a-z][\w.-]{0,30}$/i.test(t) && !(t in {});
   function plan(D) {
     thing(D); let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const P = p => { list(p, 2, v => N(v, 1000), 2); a = Math.min(a, p[0]); c = Math.max(c, p[0]); b = Math.min(b, p[1]); d = Math.max(d, p[1]); }, ring = r => list(r, 6000, P, 3), poly = p => list(p, 600, ring, 1), at = q => { thing(q); P([q.x, q.y]); }, five = g => { list(g, 5, v => N(v, 1000), 5); P([g[0], g[1]]); P([g[2], g[3]]); };
-    const names = o => { some(o.names, 60, (q, i, L) => { if (typeof q === 'string') { L[i] = words(q, 60); return; } thing(q); q.s = words(q.s, 60); if (q.p != null) P(q.p); }); if (o.kinds != null) { list(o.kinds, 60, () => {}); if (!o.kinds.every(k => own(Fit.EN, k))) o.kinds = o.kinds.filter(k => own(Fit.EN, k)); } }, gate = q => { thing(q); P(q.h); P(q.s); P(q.o); }, sides = o => some(o.rooms, 2, i => is(Number.isInteger(i) && i >= -1 && i < 2000));
+    const names = o => { some(o.names, 60, (q, i, L) => { if (typeof q === 'string') { L[i] = words(q, 60); return; } thing(q); q.s = words(q.s, 60); if (q.p != null) P(q.p); }); if (o.kinds != null) { list(o.kinds, 60, () => {}); if (!o.kinds.every(k => own(Fit.EN, k))) o.kinds = o.kinds.filter(k => own(Fit.EN, k)); } }, gate = q => { thing(q); P(q.h); P(q.s); P(q.o); }, called = q => { if (q.id != null && !(typeof q.id === 'string' && Ids.ID.test(q.id))) delete q.id; }, sides = o => some(o.rooms, 2, i => is(Number.isInteger(i) && i >= -1 && i < 2000));
     if (D.ground != null) N(D.ground, 60); list(D.floors, 40, f => {
       thing(f); if (f.name != null) f.name = words(f.name, 80); N(f.rank, 99, -20); N(f.z, 400); N(f.h, 40, .5); list(f.walls, 5000, poly); list(f.foot, 300, poly, 1);
       list(f.wins, 3000, w => { thing(w); five(w.g); is(!w.k || plainWord(w.k)); sides(w); }); list(f.doors, 3000, o => { thing(o); five(o.g); list(o.leaves, 4, gate); sides(o); is(!o.k || plainWord(o.k)); });
-      list(f.rooms, 1500, r => { thing(r); poly(r.p); N(r.m2, 1e5, 0); names(r); }); some(f.terr, 500, t => { thing(t); poly(t.p); N(t.m2, 1e5, 0); names(t); some(t.lines, 5000, l => list(l, 4, v => N(v, 1000), 4)); }); list(f.stairs, 60, s => { thing(s); list(s.t, 400, ring); });
+      list(f.rooms, 1500, r => { thing(r); called(r); poly(r.p); N(r.m2, 1e5, 0); names(r); }); some(f.gone, 60, g => { thing(g); is(Ids.ID.test(g.id)); ring(g.p); if (g.by != null) { is(Ids.ID.test(g.by)); ring(g.was); } }); some(f.terr, 500, t => { thing(t); called(t); poly(t.p); N(t.m2, 1e5, 0); names(t); some(t.lines, 5000, l => list(l, 4, v => N(v, 1000), 4)); }); list(f.stairs, 60, s => { thing(s); list(s.t, 400, ring); });
       some(f.lifts, 60, l => { thing(l); list(l.box, 4, v => N(v, 1000), 4); if (l.door) { thing(l.door); P(l.door.a); P(l.door.b); } }); some(f.voids, 300, poly);
-      some(f.items, 6000, o => { at(o); is(plainWord(o.k)); N(o.w ?? 1, 80, 0); N(o.d ?? 1, 80, 0); N(o.h ?? 1, 40, 0); N(o.a ?? 0, 1000); if (o.poly) ring(o.poly); for (const k of ['seats', 'bowls', 'hobs']) some(o[k], 80, q => { thing(q); N(q.x, 1000); N(q.y, 1000); }); });
+      some(f.items, 6000, o => { at(o); called(o); is(plainWord(o.k)); N(o.w ?? 1, 80, 0); N(o.d ?? 1, 80, 0); N(o.h ?? 1, 40, 0); N(o.a ?? 0, 1000); if (o.poly) ring(o.poly); for (const k of ['seats', 'bowls', 'hobs']) some(o[k], 80, q => { thing(q); N(q.x, 1000); N(q.y, 1000); }); });
       some(f.ink, 6, t => is(typeof t === 'string' && /^[\w+/]*={0,2}$/.test(t))); if (f.pic) { thing(f.pic); is(Number.isInteger(f.pic.i) && f.pic.i >= 0 && f.pic.i < 60); N(f.pic.k, 100, 1e-6); N(f.pic.a ?? 0, 1000); list(f.pic.o, 2, v => N(v, 1e5), 2); }
     }, 1);
     const s = D.site; if (s != null) { thing(s); ring(s.edge); list(s.gates, 60, gate); list(s.zones, 3000, z => { thing(z); poly(z.p); names(z); is(!z.k || plainWord(z.k)); }); list(s.trees, 5000, t => { at(t); N(t.r, 60, 0); }); list(s.rocks, 5000, ring); N(s.north ?? 0, 1000); }
     is(c - a < 260 && d - b < 260); return D;
   }
-  const styled = k => typeof k === 'string' && Styles.LIST.some(s => s.key === k), WHERE = /^[\w.]{1,30}([@#][\w:.-]{1,70})?$/;
+  const styled = k => typeof k === 'string' && Styles.LIST.some(s => s.key === k), WHERE = /^[\w.]{1,30}(@[\w:.-]{1,70}|#[\w:.-]{1,70}(\/chair)?)?$/;
   // what somebody chose: only finishes and designs this app knows
   function chosen(m) {
-    const r = { parts: {}, faces: {} }; if (m == null) return r; thing(m); let n = 0; for (const [k, v] of Object.entries(m.parts || {})) if (++n < 4000 && /^[\w.]{1,30}:[\w:.-]{1,60}$/.test(k) && !(k in {}) && v && typeof v === 'object') { const p = k.startsWith('pic:'), st = p && (v.st === '' || styled(v.st)) ? { st: v.st } : null; if (v.none) r.parts[k] = { none: 1, ...st }; else if (p ? plainWord(v.form) && (typeof Hang === 'undefined' || Hang.BY.has(v.form)) : styled(v.form)) r.parts[k] = { form: v.form, ...st }; }
+    const r = { parts: {}, faces: {} }; if (m == null) return r; thing(m); let n = 0; for (const [k, v] of Object.entries(m.parts || {})) if (++n < 4000 && /^[\w.]{1,30}:[\w:.-]{1,60}(\/chair)?$/.test(k) && !(k in {}) && v && typeof v === 'object') { const p = k.startsWith('pic:'), st = p && (v.st === '' || styled(v.st)) ? { st: v.st } : null; if (v.none) r.parts[k] = { none: 1, ...st }; else if (p ? plainWord(v.form) && (typeof Hang === 'undefined' || Hang.BY.has(v.form)) : styled(v.form)) r.parts[k] = { form: v.form, ...st }; }
     for (const [k, v] of Object.entries(m.faces || {})) { const [a, b] = String(v).split('/'); if (++n < 8000 && WHERE.test(k) && !(k in {}) && Styles.SLOTS.includes(k.split(/[@#]/)[0]) && (own(Mine.FIN, v) || styled(a) && Styles.SLOTS.includes(b))) r.faces[k] = v; } return r;
   }
   const version = v => { thing(v); is(styled(v.style)); return { style: v.style, mine: v.mine == null ? null : chosen(v.mine) }; };
@@ -82,7 +82,7 @@ const Parcel = (() => {
   async function read(a) {
     if (a.length > 2e8) no('big'); if (a[0] === 31 && a[1] === 139) a = await unzip(a); let t; try { t = new TextDecoder().decode(a).trim(); } catch { no('big'); } const m = t.length < 6e7 && t[0] !== '{' && t[0] !== '<' && t.match(TEXT); if (m) { a = bytes(m[1].replace(spaces, '')); t = new TextDecoder().decode(a[0] === 31 && a[1] === 139 ? await unzip(a) : a); }
     let q; if (t[0] === '<') { const s = t.lastIndexOf('<script type="application/json" id="house">'); if (s < 0) no('strange'); const i = t.indexOf('>', s) + 1, e = t.indexOf('</script', i); if (e < 0) no('damaged'); t = t.slice(i, e); }
-    try { q = JSON.parse(t); } catch { no(t[0] === '{' ? 'damaged' : 'strange'); } thing(q); if (q.D) q = { maquette: 1, pieces: [{ house: q }] }; if (typeof q.maquette === 'number' && q.maquette > 1) no('newer'); is(q.maquette === 1 && Array.isArray(q.pieces) && q.pieces.length && q.pieces.length < 3000); const out = [], all = q.all === true; let bad = 0;
+    try { q = JSON.parse(t); } catch { no(t[0] === '{' ? 'damaged' : 'strange'); } thing(q); if (q.D) q = { maquette: 1, pieces: [{ house: q }] }; if (typeof q.maquette === 'number' && q.maquette > 2) no('newer'); is((q.maquette === 1 || q.maquette === 2) && Array.isArray(q.pieces) && q.pieces.length && q.pieces.length < 3000); const out = [], all = q.all === true; let bad = 0;
     for (const p of q.pieces) try { out.push(piece(p)); } catch (e) { if (!all) throw e; bad++; } if (!out.length) no('strange'); return { pieces: out, all, bad };
   }
 
@@ -90,8 +90,9 @@ const Parcel = (() => {
   const hash = (t, seed = 0) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return [a >>> 0, b >>> 0]; };
   const bare = m => m && (Object.keys(m.parts || {}).length || Object.keys(m.faces || {}).length) ? [m.parts || {}, m.faces || {}] : 0;
   // everything a person can have changed in it. The hour and the camera do not count
-  const mark = p => hash(JSON.stringify(p.house ? [p.house.D, p.house.style, bare(p.house.mine), p.house.names !== false, p.title ?? p.house.title, p.house.place || ''] : [p.S, p.sheet, p.art])).map(v => v.toString(36)).join('');
-  return { inflate, letters, bytes, read, piece, plan, chosen, styled, mark, bare, spaces, TEXT };
+  // The names of rooms and pieces do not count either, so a house from an older Maquette is the same house. mark0: as it was worked out until version 20
+  const sum = p => hash(JSON.stringify(p.house ? [p.house.D, p.house.style, bare(p.house.mine), p.house.names !== false, p.title ?? p.house.title, p.house.place || ''] : [p.S, p.sheet, p.art])).map(v => v.toString(36)).join(''), mark0 = sum, mark = p => p.house?.D?.floors ? sum({ ...p, house: { ...p.house, mine: Ids.mine(p.house), D: Ids.plain(p.house.D) } }) : sum(p);
+  return { inflate, letters, bytes, read, piece, plan, chosen, styled, mark, mark0, bare, spaces, TEXT };
 })();
 
 const Begin = (() => {
@@ -109,7 +110,7 @@ const Begin = (() => {
   const NAME = /[?&]house=([^&#]*)/, wanted = () => { try { const n = decodeURIComponent((location.search.match(NAME) || [])[1] || '').normalize(); return n && (/^[\p{L}\p{M}\p{N}_-]{1,80}$/u.test(n) ? n : '?'); } catch { return '?'; } };
   async function linked(name) {
     let r; try { if (name === '?') throw new Error('name'); r = await fetch(`houses/${encodeURIComponent(name)}.maquette`); } catch (e) { sorry = name === '?' ? 'gone' : 'net'; return null; } if (!r.ok) { sorry = r.status === 404 || r.status === 410 ? 'gone' : 'net'; return null; }
-    try { const p = (await Parcel.read(new Uint8Array(await r.arrayBuffer()))).pieces.find(p => p.house), mark = Parcel.mark(p), old = kept(); const q = old?.link === name && old.linked === mark ? old : { ...p.house, link: name, linked: mark, given: structuredClone({ style: p.house.style, mine: p.house.mine || null }) }; if (Home.tries(q)) Care.cut('end'); if (Home.tries(q) > 2) throw new Error('heavy'); return q; } catch (e) { console.error(e); sorry = 'bad'; return null; }
+    try { const p = (await Parcel.read(new Uint8Array(await r.arrayBuffer()))).pieces.find(p => p.house), mark = Parcel.mark(p), old = kept(); if (old?.link === name && old.linked === Parcel.mark0(p)) old.linked = mark; const q = old?.link === name && old.linked === mark ? old : { ...p.house, link: name, linked: mark, given: structuredClone({ style: p.house.style, mine: p.house.mine || null }) }; if (Home.tries(q)) Care.cut('end'); if (Home.tries(q) > 2) throw new Error('heavy'); return q; } catch (e) { console.error(e); sorry = 'bad'; return null; }
   }
   const show = p => { P = p; going = Home.open({ seen: false, ...P }, typeof App === 'undefined' ? hooks : {}).catch(e => { console.error(e); error = e; }); };
   // false: what was open last time needs the whole app

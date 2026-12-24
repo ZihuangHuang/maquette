@@ -26,7 +26,7 @@ const Keep = (() => {
   const safe = () => { try { const q = JSON.parse(localStorage.getItem(SAFE)); return q && typeof q === 'object' ? q : {}; } catch { return {}; } }, saved = L => { const q = safe(), here = new Set(Studio.pieces.map(p => p.id)); for (const k in q) if (!here.has(k)) delete q[k]; for (const p of L) q[p.id] = Parcel.mark(p); try { localStorage.setItem(SAFE, JSON.stringify(q)); } catch { } };
   const changed = p => p.ch || p.at || 0;
   // Called whenever a house is put on the shelf: remembers when something in it last changed, and the plans it has had
-  function note(q, old) { try { const m = Parcel.mark(q), n = Choice.print(q.house.D); q.mark = m; q.ch = old && (old.mark || Parcel.mark(old)) === m ? changed(old) : q.at; q.prints = [n, ...(old?.prints || []).filter(v => v !== n)].slice(0, 12); } catch (e) { console.error(e); } hold(); }
+  function note(q, old) { try { const m = Parcel.mark(q), n = Choice.print(q.house.D), was = old && (old.mark && Ids.has(old.house?.D) ? old.mark : Parcel.mark(old)), S = safe(); if (old?.mark && old.mark !== was && S[old.id] === old.mark) localStorage.setItem(SAFE, JSON.stringify({ ...S, [old.id]: was })); /* kept by an older Maquette */ q.mark = m; q.ch = old && was === m ? changed(old) : q.at; q.prints = [n, ...(old?.prints || []).filter(v => v !== n)].slice(0, 12); } catch (e) { console.error(e); } hold(); }
   // The browser is asked once, without a question to the person, not to clear what is kept here. Firefox would ask them, so it is left alone
   let held = false; function hold() { if (held || !navigator.storage?.persist || /Firefox/.test(navigator.userAgent)) return; held = true; try { if (localStorage.getItem(ASKED)) return; Promise.resolve(navigator.storage.persisted?.()).then(y => y || navigator.storage.persist()).then(y => { if (y) localStorage.setItem(ASKED, '1'); }).catch(() => {}); } catch { } }
   // A house from a link becomes the visitor's own as soon as they change something
@@ -37,7 +37,7 @@ const Keep = (() => {
   // light: 1 leaves out pictures and earlier versions, 2 also the lines of the drawing
   async function wrap(p, light) { const { papers, mark, prints, ...q } = p; if (q.house) { const { given, quiet, link, linked, ...h } = q.house; if (light) { delete q.thumb; delete h.first; delete h.kept; if (light > 1) h.D = { ...h.D, floors: h.D.floors.map(({ ink, ...f }) => f) }; } q.house = h; } if (papers && !light) { const L = await Promise.all(papers.map(async s => { try { return s && { k: s.k, pic: await dataUrl(s.b) }; } catch (e) { console.warn('a drawing could not be read', e); return null; } })); if (L.some(Boolean)) q.papers = L; } return JSON.stringify(q); }
   async function zip(parts) { const b = new Blob(parts, { type: 'application/json' }); if (typeof CompressionStream === 'undefined') return b; try { return await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob(); } catch (e) { console.error(e); return b; } }
-  const file = async (L, all, light) => { const out = [`{"maquette":1,${all ? '"all":true,' : ''}"at":${Date.now()},"pieces":[`]; for (let i = 0; i < L.length; i++) out.push((i ? ',' : '') + await wrap(L[i], light)); out.push(']}'); return new Blob([await zip(out)], { type: 'application/octet-stream' }); };
+  const file = async (L, all, light) => { const out = [`{"maquette":${L.some(p => p.house && [p.house, ...(light ? [] : p.house.kept || [])].some(v => Ids.names(v.mine))) ? 2 : 1},${all ? '"all":true,' : ''}"at":${Date.now()},"pieces":[`]; for (let i = 0; i < L.length; i++) out.push((i ? ',' : '') + await wrap(L[i], light)); out.push(']}'); return new Blob([await zip(out)], { type: 'application/octet-stream' }); };
   const size = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + '\u00a0KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + '\u00a0MB';
   const LONG = 15000; // what a chat takes in one message, roughly
   const text = async b => 'MQH1.' + Parcel.letters(new Uint8Array(await b.arrayBuffer())) + '.';
@@ -80,7 +80,7 @@ const Keep = (() => {
   // The name does not count: a house that was put beside another one has the same content under a longer name
   function meet(p) {
     const mark = Parcel.mark(p), L = Studio.pieces, twin = L.find(q => q.id === p.id && Parcel.mark(q) === mark) || p.house && L.find(q => q.house && Parcel.mark({ house: q.house, title: p.title }) === mark); if (twin) return { have: twin }; const old = p.id && L.find(q => q.id === p.id); if (!old) return { fresh: true };
-    if (whole(p, old) && changed(p) >= changed(old) && safe()[old.id] === Parcel.mark(old)) return { old, renew: true }; return { old, newer: changed(old) > changed(p) };
+    if (whole(p, old) && changed(p) >= changed(old) && [Parcel.mark(old), Parcel.mark0(old)].includes(safe()[old.id])) return { old, renew: true }; return { old, newer: changed(old) > changed(p) };
   }
   const title = (p, form = '{title}, from the file') => { let t = tr(form, { title: p.title || tr('Untitled') }), n = 2; const has = t => Studio.pieces.some(q => q.title === t), t0 = t; while (has(t)) t = `${t0} ${n++}`; return t; };
   const apart = (p, form) => { const t = title(p, form); return { ...p, id: Begin.fresh(), title: t, ...(p.house && { house: { ...p.house, title: t } }) }; };
