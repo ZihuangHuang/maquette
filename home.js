@@ -166,7 +166,7 @@ const Home = (() => {
   let shape = 0; function reshape() {
     if (!S || typing()) return; const a = S.w / S.h, k = a / (shape || a), first = !shape; if (!first && Math.abs(k - 1) < .004) return; const over = a > 1 !== shape > 1 || k > 1.3 || k < .77; shape = a; if (first || !H) return;
     if (over) for (const r of H.rooms) { delete r.best; delete r.views; } if (mode === 'walk' || mode === 'dive') { S.view.fov = vfov(); return; } if (tour) { const e = ends(); tour.list.forEach(s => { if (s.out) Object.assign(s, s.end ? e[1] : e[0]); }); const s = tour.list[tour.i]; if (s && !s.out) S.view.fov = vfov(); return; } if (plan) return;
-    room4(); if (!moved) go(mode === 'floors' ? overview(floor) : hero(), over ? .55 : .4); else if (over) go(sameSide(), .55); }
+    room4(); if (mode === 'out' && sheet === 'sun' && P.sun?.on) return; if (!moved) go(mode === 'floors' ? overview(floor) : hero(), over ? .55 : .4); else if (over) go(sameSide(), .55); }
   const sameSide = () => { const v = S.view, wide = S.w > S.h; return mode === 'floors' ? fit(floor < 0 ? apart() : boxOfFloor(floor), v.az, v.el, floor < 0 ? 18 : 24, wide ? .86 : .95, !wide, between()) : fit(hull(), v.az, clamp(v.el, -.04, 1.3), wide ? 27 : 48, wide ? .7 : 1.02, !wide); };
   // whether the picture is no longer the one the app would show here, and the way back to it
   const strayed = () => { if (!H || plan || tour || sheet || Swap.on || Versus.on || filming || shooting || tw.some(t => ['cam', 'begin', 'grow', 'fade'].includes(t.name))) return false; if (mode !== 'walk') return moved && (mode === 'out' || mode === 'floors'); const h = me?.home; return !!h && !me.path && (hyp(me.x - h.x, me.y - h.y) > .35 || Math.abs(turn(me.az - h.az)) > .16 || Math.abs(me.el - h.el) > .16); };
