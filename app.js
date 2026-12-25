@@ -9,7 +9,7 @@ const App = (() => {
 
   // ---------- two places: the house, and the studio ----------
   async function house(p, sorry) { go('house'); try { if (p) await Home.open({ seen: false, ...p }, hooks); else { Home.join(hooks); const c = Begin.take(); if (c) hooks.save(c); await Begin.going; if (Begin.error) throw Begin.error; p = Begin.P; } } catch (e) { p ||= Begin.P; console.error(e); if (!p.sample) { try { await Home.open({ ...example(Homes[0]), seen: true }, hooks); trouble(sorry || (() => tr('The plan was read, but no house could be built from it. Try a clearer copy of the drawing. ({why})', { why: String(e.message || e).split('\n')[0].slice(0, 80) }))); return; } catch (x) { console.error(x); } } await plain(); } }
-  const plain = async () => { Home.close(); await studio(() => Studio.sample('casa')); Studio.say('This device cannot show the furnished house, so here is the model studio.', ''); };
+  const plain = async () => { Home.close(); await studio(() => Studio.sample('casa')); try { localStorage.removeItem(PLACE); } catch {} Studio.say('This device cannot show the furnished house, so here is the model studio.', ''); };
   async function studio(then) { Works.stop(); Home.close(); go('studio'); if (!Studio.going) await Studio.open(then ? { first: then } : {}); else { Studio.stage?.resize(); if (then) await then(); } if (!Studio.stage) return; Studio.stage.asleep = false; Studio.redraw(); }
   const back = () => { if (Home.house) { go('house'); Home.back(); } else house(Begin.choose() || example(Homes[0])); };
 
