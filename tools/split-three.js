@@ -2,7 +2,7 @@
 // the exporters need. Run from the app's folder: node --expose-internals tools/split-three.js <three bundle>
 const fs = require('fs'), acorn = require('internal/deps/acorn/acorn/dist/acorn'), src = fs.readFileSync(process.argv[2], 'utf8'), ast = acorn.parse(src, { ecmaVersion: 'latest' });
 const read = L => new Set(L.flatMap(f => [...fs.readFileSync(f + '.js', 'utf8').matchAll(/\b(?:T|THREE)\.([A-Za-z]\w*)/g)].map(m => m[1])));
-const FIRST = 'compat words care trace viewer cad fit scan art form styles mine skin house front rooms garden dress mend works dawn rays place turf walk roam home swap versus'.split(' '), REST = 'engine edit logo paper pad plans reader samples homes studio app'.split(' ');
+const FIRST = 'compat words care trace viewer cad fit scan art form styles mine skin house front joiner rooms garden dress mend works dawn rays place turf walk roam home swap versus'.split(' '), REST = 'engine edit logo paper pad plans reader samples homes studio app'.split(' ');
 const body = ast.body.find(n => n.type === 'VariableDeclaration').declarations[0].init.callee.body.body, piece = [];
 for (const s of body) { if (s.type === 'VariableDeclaration') for (const d of s.declarations) piece.push({ kind: s.kind, a: d.start, b: d.end, id: d.id, node: d }); else piece.push({ kind: s.type, a: s.start, b: s.end, id: s.id, node: s }); }
 const names = p => { const o = []; (function f(n) { if (!n) return; if (n.type === 'Identifier') o.push(n.name); else if (n.type === 'ObjectPattern') n.properties.forEach(q => f(q.value || q.argument)); else if (n.type === 'ArrayPattern') n.elements.forEach(f); else if (n.type === 'AssignmentPattern') f(n.left); })(p); return o; };

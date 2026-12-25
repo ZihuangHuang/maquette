@@ -1,8 +1,8 @@
 /* works.js: the heavy work, done beside the page so that nothing on it stutters: raising a house, preparing its light and
    reading a drawing. Where a page may not have helpers, the same work is done in the page itself, a little at a time. */
-if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', ...(self.location.search === '?see' ? ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'] : []));
+if (typeof document === 'undefined' && typeof Form === 'undefined') importScripts('vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'joiner.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js', ...(self.location.search === '?see' ? ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'] : []));
 const Works = (() => {
-  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js'], SEE = ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'];
+  const W = 2048, NEED = ['vendor/three-core.js', 'trace.js', 'cad.js', 'fit.js', 'scan.js', 'form.js', 'styles.js', 'mine.js', 'ids.js', 'hang.js', 'scene.js', 'house.js', 'front.js', 'joiner.js', 'rooms.js', 'sets.js', 'garden.js', 'dress.js', 'mend.js', 'art.js'], SEE = ['eyes.js', 'glyphs.js', 'eye.js', 'sight.js'];
 
   // ---------- a tree of boxes over all triangles, so a ray only looks where it needs to ----------
   // one tree for each storey: an upper floor can be left out while you look into the one below

@@ -32,7 +32,7 @@ Everything runs in the browser. Drawings, photos and the camera picture stay on 
 | Turn artwork into a house | `art.js` |
 | Name and furnish rooms, fill in what is missing | `fit.js`, `mend.js` |
 | Correct what was misread | `edit.js` |
-| Build the house, its rooms and garden | `house.js`, `rooms.js`, `garden.js`, `dress.js`, `form.js` |
+| Build the house, its rooms and garden | `house.js`, `rooms.js`, `joiner.js`, `sets.js`, `garden.js`, `dress.js`, `form.js` |
 | Compose the facade: terrace roof, entrance, window panels | `front.js` |
 | Materials, styles and light | `styles.js`, `skin.js`, `rays.js` |
 | Change finishes and furniture, compare two versions | `mine.js`, `swap.js`, `versus.js` |
